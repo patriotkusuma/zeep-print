@@ -6,35 +6,28 @@
 
   <title>zeep — Open-Source Remote Native Thermal Printing (PrintNode Alternative)</title>
   <meta name="description" content="Print directly from any web browser to 58mm & 80mm thermal printers without window.print() dialogs or vendor drivers. Open-source, self-hostable PrintNode alternative built in Rust." />
-  <meta name="keywords" content="open source PrintNode alternative, remote thermal printing, ESC/POS Rust, 58mm 80mm receipt printer, print from browser without dialog, self-hosted print server, direct USB thermal printer" />
-  <meta name="author" content="zeep-print contributors" />
+  <meta name="keywords" content="open source PrintNode alternative, remote thermal printing, ESC/POS Rust, 58mm 80mm receipt printer, print from browser without dialog, self-hosted print server" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://patriotkusuma.github.io/zeep-print/" />
-
   <link rel="icon" type="image/svg+xml" href="assets/zeep-icon.svg" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#111827" />
 
-  <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="zeep — Open-Source Remote Native Thermal Printing" />
-  <meta property="og:description" content="Self-hostable alternative to PrintNode built in Rust. Direct ESC/POS printing to 58mm & 80mm thermal printers from the browser — zero dialogs, zero vendor drivers." />
+  <meta property="og:description" content="Self-hostable PrintNode alternative in Rust. Direct ESC/POS printing to 58mm & 80mm thermal printers — no browser dialogs, no vendor drivers." />
   <meta property="og:url" content="https://patriotkusuma.github.io/zeep-print/" />
   <meta property="og:image" content="https://patriotkusuma.github.io/zeep-print/assets/zeep-logo-dark.png" />
 
-  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="zeep — Open-Source PrintNode Alternative in Rust" />
-  <meta name="twitter:description" content="Direct native printing to 58mm & 80mm thermal printers from any web app. No window.print(), no vendor drivers, self-hostable with Docker." />
+  <meta name="twitter:description" content="Direct native printing to 58mm & 80mm thermal printers from any web app." />
   <meta name="twitter:image" content="https://patriotkusuma.github.io/zeep-print/assets/zeep-logo-dark.png" />
 
-  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 
-  <!-- Structured Data (JSON-LD) for Search Engines -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -47,312 +40,203 @@
     "url": "https://patriotkusuma.github.io/zeep-print/",
     "downloadUrl": "https://github.com/patriotkusuma/zeep-print",
     "license": "https://opensource.org/licenses/MIT",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    }
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
 </head>
 <body>
-  <header class="nav-wrap">
+  <header>
     <div class="container nav">
-      <a class="brand" href="#top" aria-label="zeep home">
-        <img src="assets/zeep-icon.svg" alt="zeep icon" />
+      <a class="brand" href="#top">
+        <img src="assets/zeep-icon.svg" alt="zeep" />
         <span>zeep<span class="dot">.</span></span>
       </a>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="#compare">Compare</a>
-        <a href="#profiles">58mm &amp; 80mm</a>
-        <a href="#quickstart">Self-Host</a>
-        <a href="#faq">FAQ</a>
-      </nav>
-      <a class="btn btn-primary btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">
-        Star on GitHub
-      </a>
+      <div class="nav-right">
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#compare">Compare</a>
+        <a class="nav-link" href="#quickstart">Self-Host</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
+      </div>
     </div>
   </header>
 
-  <main id="top">
-    <!-- Hero -->
-    <section class="container hero">
+  <main id="top" class="container">
+    <section class="hero">
       <div>
-        <span class="pill">Open-Source · MIT OR Apache-2.0 · Rust</span>
-        <h1>Direct native printing from the browser. <span>Zero dialogs.</span></h1>
-        <p class="lead">
-          <strong>zeep</strong> is an open-source, self-hostable alternative to PrintNode. Send raw ESC/POS receipts, QR codes, barcodes, and auto-cut commands straight from your web POS to <strong>58mm &amp; 80mm</strong> thermal printers — no <code>window.print()</code>, no vendor drivers, no per-seat fees.
+        <div class="kicker">open-source · rust · mit / apache-2.0</div>
+        <h1>Native thermal printing from any browser.</h1>
+        <p>
+          An open-source, self-hostable alternative to PrintNode. Send raw ESC/POS receipts, QR codes, barcodes, and auto-cut commands straight to 58mm &amp; 80mm printers — without <code>window.print()</code> dialogs or vendor drivers.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">Get Started on GitHub</a>
-          <a class="btn btn-secondary" href="#quickstart">Deploy Self-Hosted</a>
+          <a class="btn btn-primary" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">View on GitHub</a>
+          <a class="btn btn-secondary" href="#quickstart">Self-Host Guide</a>
         </div>
-        <div class="hero-meta">
-          <span>✓ Linux &amp; Windows</span>
-          <span>✓ 6.3 MB native desktop app (zero webview)</span>
-          <span>✓ Outbound WSS TLS</span>
-        </div>
+        <div class="hero-note">Linux &amp; Windows · 6.3 MB native desktop app (no webview) · Outbound WSS</div>
       </div>
 
-      <div class="demo-card" aria-label="Interactive thermal receipt preview">
-        <div class="demo-top">
-          <span class="pill pill-ok">● Live ESC/POS Output</span>
-          <div class="seg" role="tablist" aria-label="Paper width">
-            <button id="btn58" class="active" type="button" onclick="setWidth(58)">58mm (32 col)</button>
-            <button id="btn80" type="button" onclick="setWidth(80)">80mm (48 col)</button>
+      <div class="preview-box" aria-label="Interactive receipt preview">
+        <div class="preview-bar">
+          <span>esc/pos output</span>
+          <div class="seg">
+            <button id="btn58" class="active" type="button" onclick="setWidth(58)">58mm</button>
+            <button id="btn80" type="button" onclick="setWidth(80)">80mm</button>
           </div>
         </div>
-        <div class="paper-stage">
+        <div class="paper-wrap">
           <div id="paperPreview" class="paper w58"></div>
         </div>
       </div>
     </section>
 
-    <!-- Features -->
-    <section id="features" class="block block-alt">
-      <div class="container">
-        <div class="section-head">
-          <span class="pill">Built for Real POS Hardware</span>
-          <h2>Everything you need to replace PrintNode &amp; vendor drivers</h2>
-          <p>Designed for restaurants, retail stores, cloud POS SaaS teams, and developers tired of broken HTML printing.</p>
+    <section id="features" class="band">
+      <h2 class="band-title">What it does</h2>
+      <p class="band-sub">Built for real POS hardware — including cheap generic USB thermal printers.</p>
+      <div class="feature-list">
+        <div class="feature-item">
+          <h3>No browser print dialog</h3>
+          <p>Sends raw ESC/POS bytes directly to hardware. Fast, crisp, exact column alignment on 58mm (32 col) and 80mm (48 col) rolls.</p>
         </div>
-        <div class="grid-3">
-          <article class="card">
-            <div class="icon-box"><img src="assets/icons/icon-remote.svg" alt="" /></div>
-            <h3>Outbound WSS Remote Print</h3>
-            <p>Agents connect outward over TLS (<code>rustls</code>) with automatic reconnect. Zero port forwarding, zero public IP required on store networks.</p>
-          </article>
-          <article class="card">
-            <div class="icon-box"><img src="assets/icons/icon-printer-58.svg" alt="" /></div>
-            <h3>58mm &amp; 80mm Native Engine</h3>
-            <p>Adaptive word-wrapping, column alignment, bold/underline, double-size headers, and <code>escpos_receipt</code> JSON rendered identically across widths.</p>
-          </article>
-          <article class="card">
-            <div class="icon-box"><img src="assets/icons/icon-autocut.svg" alt="" /></div>
-            <h3>Auto-Cut &amp; Quirk Profiles</h3>
-            <p>Handles <code>GS V 66/65/1/0</code>, manual tear, buzzer beeps, and USB <code>VID:PID</code> auto-matching via community TOML profiles.</p>
-          </article>
-          <article class="card">
-            <div class="icon-box"><img src="assets/icons/icon-qr.svg" alt="" /></div>
-            <h3>QR, Barcode &amp; Raster</h3>
-            <p>Native ESC/POS QR codes (<code>GS ( k</code>), 1D barcodes (<code>CODE128</code>, <code>EAN-13</code>), and 1-bit <code>GS v 0</code> raster bitmap packing.</p>
-          </article>
-          <article class="card">
-            <div class="icon-box"><img src="assets/icons/icon-drawer.svg" alt="" /></div>
-            <h3>Cash Drawer &amp; Offline Queue</h3>
-            <p>Kick RJ11 drawer pins 2 or 5 right after printing. Jobs queued while offline automatically flush on reconnect — or expire cleanly past TTL.</p>
-          </article>
-          <article class="card">
-            <div class="icon-box"><img src="assets/icons/icon-printer-80.svg" alt="" /></div>
-            <h3>Zero-Webview Desktop App</h3>
-            <p>Built with <code>egui</code> + <code>glow</code> (6.3 MB binary). Stays fast and cool on older Celeron POS boxes running Linux or Windows.</p>
-          </article>
+        <div class="feature-item">
+          <h3>Works without vendor drivers</h3>
+          <p>Linux reads <code>/dev/usb/lp*</code> and USB <code>VID:PID</code> via sysfs. Windows prints RAW via <code>winspool.drv</code>. LAN printers work over TCP <code>9100</code>.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Outbound WSS relay</h3>
+          <p>Agents open a TLS WebSocket outward (<code>rustls</code>) with automatic reconnect. No port forwarding or static IP needed at store branches.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Offline queue &amp; TTL</h3>
+          <p>Jobs sent while a printer is offline stay queued and flush automatically on reconnect — or expire cleanly past <code>ttl_seconds</code>.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Auto-cut, QR, barcode, drawer</h3>
+          <p>Supports <code>GS V 66/65/1/0</code>, native QR (<code>GS ( k</code>), <code>CODE128</code> / <code>EAN-13</code>, buzzer beeps, and RJ11 drawer pins 2 &amp; 5.</p>
+        </div>
+        <div class="feature-item">
+          <h3>6.3 MB native desktop app</h3>
+          <p>Built with <code>egui</code> + <code>glow</code> (zero webview). Runs smoothly on older Celeron POS machines and exports TOML printer profiles.</p>
         </div>
       </div>
     </section>
 
-    <!-- Comparison -->
-    <section id="compare" class="block">
-      <div class="container">
-        <div class="section-head">
-          <span class="pill">Side-by-Side</span>
-          <h2>zeep vs PrintNode vs Browser HTML Print</h2>
-          <p>Why modern POS developers switch to direct native printing you actually own.</p>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Capability</th>
-                <th class="zeep-col">zeep (Open-Source)</th>
-                <th>PrintNode</th>
-                <th>Browser <code>window.print()</code></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Bypass print dialog</td>
-                <td class="zeep-col yes">✓ Yes (instant native)</td>
-                <td class="yes">✓ Yes</td>
-                <td class="no">✗ Shows dialog</td>
-              </tr>
-              <tr>
-                <td>Self-hostable</td>
-                <td class="zeep-col yes">✓ Docker / single binary</td>
-                <td class="no">✗ SaaS only</td>
-                <td>—</td>
-              </tr>
-              <tr>
-                <td>Monthly fee / vendor lock-in</td>
-                <td class="zeep-col yes">✓ Free (MIT OR Apache-2.0)</td>
-                <td class="no">✗ Paid per plan</td>
-                <td>Free</td>
-              </tr>
-              <tr>
-                <td>Generic Chinese 58mm/80mm USB</td>
-                <td class="zeep-col yes">✓ No vendor driver needed</td>
-                <td>Requires OS driver</td>
-                <td class="no">✗ Poor formatting</td>
-              </tr>
-              <tr>
-                <td>Community TOML Printer Profiles</td>
-                <td class="zeep-col yes">✓ Export &amp; PR from UI</td>
-                <td class="no">✗ Closed</td>
-                <td class="no">✗ None</td>
-              </tr>
-              <tr>
-                <td>Auto-cut, Cash Drawer, Buzzer</td>
-                <td class="zeep-col yes">✓ First-class ESC/POS</td>
-                <td>Raw bytes only</td>
-                <td class="no">✗ Not supported</td>
-              </tr>
-              <tr>
-                <td>Desktop agent footprint</td>
-                <td class="zeep-col yes">✓ 6.3 MB (egui, no webview)</td>
-                <td>Closed binary</td>
-                <td>N/A</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <section id="compare" class="band">
+      <h2 class="band-title">Comparison</h2>
+      <p class="band-sub">Straightforward differences vs hosted services and HTML printing.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>zeep</th>
+              <th>PrintNode</th>
+              <th>window.print()</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Skip print dialog</td>
+              <td class="yes">Yes</td>
+              <td class="yes">Yes</td>
+              <td class="no">No</td>
+            </tr>
+            <tr>
+              <td>Self-hostable</td>
+              <td class="yes">Yes (Docker / binary)</td>
+              <td class="no">No</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>Cost</td>
+              <td class="yes">Free (MIT / Apache-2.0)</td>
+              <td class="no">Paid plans</td>
+              <td>Free</td>
+            </tr>
+            <tr>
+              <td>Generic 58mm / 80mm USB</td>
+              <td class="yes">No driver needed</td>
+              <td>OS driver required</td>
+              <td class="no">Breaks layout</td>
+            </tr>
+            <tr>
+              <td>Auto-cut &amp; cash drawer</td>
+              <td class="yes">Native ESC/POS</td>
+              <td>Raw bytes only</td>
+              <td class="no">No</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
-    <!-- Profiles -->
-    <section id="profiles" class="block block-alt">
-      <div class="container">
-        <div class="section-head">
-          <span class="pill">Hardware Catalog</span>
-          <h2>One profile format for every 58mm &amp; 80mm thermal printer</h2>
-          <p>Test your printer in <code>zeep-desktop</code>, click <strong>Copy TOML</strong>, and open a PR — no Rust code required.</p>
-        </div>
-        <div class="profiles">
-          <div class="profile-item">
-            <strong>Generic STM32 58mm USB</strong>
-            <span>0483:070b · 58mm · 32 col</span>
-          </div>
-          <div class="profile-item">
-            <strong>Generic 58mm ESC/POS</strong>
-            <span>fallback · 58mm · 384 dots</span>
-          </div>
-          <div class="profile-item">
-            <strong>Generic 80mm ESC/POS</strong>
-            <span>fallback · 80mm · 576 dots</span>
-          </div>
-          <div class="profile-item">
-            <strong>Xprinter XP-N160II / XP-80</strong>
-            <span>0483:5743 · 80mm · 48 col</span>
-          </div>
-          <div class="profile-item">
-            <strong>Epson TM-T82 / TM-T82X</strong>
-            <span>04b8:0e15 · 80mm · 48 col</span>
-          </div>
-          <div class="profile-item" style="border-style:dashed; border-color:var(--accent-border); background:var(--accent-soft);">
-            <strong>+ Add your printer</strong>
-            <a href="https://github.com/patriotkusuma/zeep-print/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener" style="color:var(--accent-hover); font-size:12px; font-weight:600;">Open a profile PR →</a>
-          </div>
-        </div>
-      </div>
+    <section id="profiles" class="band">
+      <h2 class="band-title">Printer profiles</h2>
+      <p class="band-sub">Community TOML files in <code>profiles/</code>. Test in <code>zeep-desktop</code>, copy TOML, open a PR.</p>
+      <table class="profile-table">
+        <tr><td>Generic STM32 58mm USB</td><td class="mono">0483:070b · 58mm · 32 col</td></tr>
+        <tr><td>Xprinter XP-N160II / XP-80</td><td class="mono">0483:5743 · 80mm · 48 col</td></tr>
+        <tr><td>Epson TM-T82 / TM-T82X</td><td class="mono">04b8:0e15 · 80mm · 48 col</td></tr>
+        <tr><td>Generic 58mm / 80mm fallback</td><td class="mono">384 / 576 dots</td></tr>
+      </table>
     </section>
 
-    <!-- Self-host Quickstart -->
-    <section id="quickstart" class="block">
-      <div class="container">
-        <div class="section-head">
-          <span class="pill">Self-Host in 2 Minutes</span>
-          <h2>Run your own remote print hub</h2>
-          <p>Deploy <code>zeep-relay</code> with persistent storage and automatic HTTPS/WSS via Caddy.</p>
+    <section id="quickstart" class="band">
+      <h2 class="band-title">Self-host in 3 commands</h2>
+      <p class="band-sub">Persistent state in <code>state.json</code>, optional <code>ZEEP_API_KEY</code> auth, and PrintNode route aliases.</p>
+      <div class="code-stack">
+        <div>
+          <div class="code-label">1. Start relay server (with optional Caddy auto-HTTPS/WSS)</div>
+          <div class="code-block">
+            <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+            <pre>git clone https://github.com/patriotkusuma/zeep-print && cd zeep-print/selfhost
+cp .env.example .env && docker compose --profile tls up -d --build</pre>
+          </div>
         </div>
-        <div class="steps">
-          <div class="step-card">
-            <span class="step-num">1</span>
-            <h3>Deploy <code>zeep-relay</code></h3>
-            <div class="code-block">
-              <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-              <pre>git clone https://github.com/patriotkusuma/zeep-print
-cd zeep-print/selfhost
-cp .env.example .env
-docker compose --profile tls up -d --build</pre>
-            </div>
+        <div>
+          <div class="code-label">2. Connect your store agent (Linux or Windows)</div>
+          <div class="code-block">
+            <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+            <pre>zeep --connect wss://print.example.com/v1/ws --alias kasir-utama --token "$ZEEP_API_KEY"</pre>
           </div>
-          <div class="step-card">
-            <span class="step-num">2</span>
-            <h3>Connect store agent</h3>
-            <div class="code-block">
-              <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-              <pre># Linux or Windows (no port forwarding)
-zeep --connect wss://print.example.com/v1/ws \
-  --alias kasir-utama \
-  --token "$ZEEP_API_KEY"</pre>
-            </div>
-          </div>
-          <div class="step-card">
-            <span class="step-num">3</span>
-            <h3>Print from any web app</h3>
-            <div class="code-block">
-              <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-              <pre>curl -X POST https://print.example.com/v1/print-jobs \
-  -H "X-API-Key: $ZEEP_API_KEY" \
-  -H "Content-Type: application/json" \
+        </div>
+        <div>
+          <div class="code-label">3. Send a remote print job</div>
+          <div class="code-block">
+            <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+            <pre>curl -X POST https://print.example.com/v1/print-jobs \
+  -H "X-API-Key: $ZEEP_API_KEY" -H "Content-Type: application/json" \
   -d '{"printer_id":"kasir-utama:usb-0483-070b-lp1","content_type":"escpos_receipt","payload":{"title":"TOKO MAJU"}}'</pre>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- FAQ -->
-    <section id="faq" class="block block-alt">
-      <div class="container">
-        <div class="section-head">
-          <span class="pill">FAQ</span>
-          <h2>Common questions</h2>
-        </div>
-        <div class="faq">
-          <details open>
-            <summary>How is zeep different from HTML / browser printing?</summary>
-            <p>Browser printing renders HTML to a slow OS print dialog and breaks alignment on 58mm/80mm thermal rolls. zeep sends native ESC/POS bytes directly to the printer hardware in milliseconds — with exact column widths, QR codes, auto-cut, and cash drawer pulses.</p>
-          </details>
-          <details>
-            <summary>Does it work with cheap generic / Chinese USB thermal printers?</summary>
-            <p>Yes. Most generic 58mm and 80mm USB printers speak ESC/POS. On Linux, zeep talks directly to <code>/dev/usb/lp*</code> and reads USB <code>VID:PID</code> from sysfs without vendor drivers. On Windows, it writes RAW bytes via <code>winspool.drv</code>.</p>
-          </details>
-          <details>
-            <summary>Is zeep really free and self-hostable?</summary>
-            <p>Yes — zeep is dual-licensed under <strong>MIT OR Apache-2.0</strong>. You can self-host <code>zeep-relay</code> on any cheap VPS using Docker Compose or systemd, with persistent state and optional API key authentication.</p>
-          </details>
-          <details>
-            <summary>Can I migrate from PrintNode easily?</summary>
-            <p>zeep includes PrintNode-compatible route aliases (<code>/whoami</code>, <code>/computers</code>, <code>/printers</code>, <code>/printjobs</code>) and outbound WebSocket agents so teams can transition without changing their store networking.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- Final CTA -->
-    <section class="block">
-      <div class="container">
-        <div class="cta-box">
-          <h2>Own your remote printing stack.</h2>
-          <p>Lightweight Rust binaries, zero browser dialogs, zero per-seat pricing. Star the repo or deploy your own relay today.</p>
-          <div class="hero-actions" style="justify-content:center; margin-bottom:0;">
-            <a class="btn btn-primary" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">View on GitHub</a>
-            <a class="btn btn-secondary" href="https://github.com/patriotkusuma/zeep-print/blob/main/selfhost/README.md" target="_blank" rel="noopener">Read Self-Host Guide</a>
-          </div>
-        </div>
+    <section id="faq" class="band">
+      <h2 class="band-title">FAQ</h2>
+      <div class="faq-list">
+        <details open>
+          <summary>How is zeep different from HTML printing?</summary>
+          <p>Browser printing opens an OS dialog and mangles 58mm/80mm thermal rolls. zeep sends raw ESC/POS bytes directly to the printer hardware in milliseconds.</p>
+        </details>
+        <details>
+          <summary>Does it work with generic Chinese USB thermal printers?</summary>
+          <p>Yes. On Linux it writes directly to <code>/dev/usb/lp*</code> without vendor drivers. On Windows it sends RAW bytes through <code>winspool.drv</code>.</p>
+        </details>
+        <details>
+          <summary>Is it free to self-host and use commercially?</summary>
+          <p>Yes. Dual-licensed under MIT OR Apache-2.0.</p>
+        </details>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="container footer-inner">
-      <div><strong>zeep</strong> — Open-source remote native thermal printing · MIT OR Apache-2.0</div>
+      <div>zeep · MIT OR Apache-2.0</div>
       <div class="footer-links">
         <a href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/patriotkusuma/zeep-print/blob/main/selfhost/README.md" target="_blank" rel="noopener">Self-Host</a>
-        <a href="https://github.com/patriotkusuma/zeep-print/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Printer Profiles</a>
-        <a href="https://github.com/patriotkusuma/zeep-print/actions" target="_blank" rel="noopener">CI Status</a>
+        <a href="https://github.com/patriotkusuma/zeep-print/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
       </div>
     </div>
   </footer>
@@ -362,49 +246,34 @@ zeep --connect wss://print.example.com/v1/ws \
       const gap = w - l.length - r.length;
       return gap > 0 ? l + " ".repeat(gap) + r : l + " " + r;
     }
-
     function center(s, w) {
-      const pad = Math.max(0, Math.floor((w - s.length) / 2));
-      return " ".repeat(pad) + s;
+      return " ".repeat(Math.max(0, Math.floor((w - s.length) / 2))) + s;
     }
-
     function setWidth(mm) {
       const w = mm === 80 ? 48 : 32;
       document.getElementById("btn58").classList.toggle("active", mm === 58);
       document.getElementById("btn80").classList.toggle("active", mm === 80);
       const paper = document.getElementById("paperPreview");
       paper.className = "paper w" + mm;
-      const ruler = Array.from({ length: w }, (_, i) => (i + 1) % 10).join("");
       paper.textContent = [
         center("TOKO MAJU JAYA", w),
-        center("zeep - Native ESC/POS Print", w),
-        center("Paper: " + mm + "mm (" + w + " cols)", w),
+        center("zeep - native esc/pos", w),
         "=".repeat(w),
-        padPair("Order", "#INV-2026-0042", w),
-        padPair("Transport", "WSS -> /dev/usb/lp1", w),
-        "-".repeat(w),
         padPair("1x Kopi Susu", "18.000", w),
         padPair("2x Roti Bakar", "24.000", w),
         padPair("1x Es Teh Manis", "8.000", w),
         "-".repeat(w),
         padPair("TOTAL", "Rp 50.000", w),
         "=".repeat(w),
-        ruler,
-        center("[ ##  ##  ## ]", w),
-        center("[   ##  ##   ]", w),
-        center("[ ##  ##  ## ]", w),
-        center("auto-cut: partial_feed", w),
+        center(mm + "mm / " + w + " col / cut", w),
       ].join("\n");
     }
-
     function copyCode(btn) {
       const text = btn.parentElement.querySelector("pre").innerText;
       navigator.clipboard?.writeText(text);
-      const prev = btn.textContent;
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = prev; }, 1400);
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1200);
     }
-
     setWidth(58);
   </script>
 </body>
