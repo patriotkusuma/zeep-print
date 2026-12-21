@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <title>zeep — Open-Source Remote Native Thermal Printing (PrintNode Alternative)</title>
-  <meta name="description" content="Print receipts from any web app directly to 58mm & 80mm thermal printers — no window.print() dialogs, no vendor drivers, no monthly fees. Open-source PrintNode alternative built in Rust." />
-  <meta name="keywords" content="open source PrintNode alternative, remote thermal printing, ESC/POS Rust, 58mm 80mm receipt printer, print from browser without dialog, self-hosted print server" />
+  <title>zeep — Open-Source Remote Native Thermal Printing</title>
+  <meta name="description" content="Print receipts from any web app directly to 58mm & 80mm thermal printers — no window.print() dialogs, no vendor drivers, self-hosted in Rust." />
+  <meta name="keywords" content="remote thermal printing, ESC/POS Rust, 58mm 80mm receipt printer, print from browser without dialog, self-hosted print server, direct USB thermal printer" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://patriotkusuma.github.io/zeep-print/" />
   <link rel="icon" type="image/svg+xml" href="assets/zeep-icon.svg" />
@@ -54,9 +54,10 @@
         </a>
         <div class="nav-right">
           <a class="nav-link" href="#how">How it works</a>
-          <a class="nav-link" href="#compare">Compare</a>
+          <a class="nav-link" href="#architecture">Architecture</a>
           <a class="nav-link" href="docs.html">Docs</a>
-          <a class="btn btn-accent btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">Star on GitHub</a>
+          <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle dark mode" onclick="toggleTheme()">☾</button>
+          <a class="btn btn-accent btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
         </div>
       </div>
     </header>
@@ -66,7 +67,7 @@
         <img class="hero-logo" src="assets/zeep-logo-light.svg" alt="zeep — Remote Native Thermal Printing" style="filter: brightness(0) invert(1); opacity: 0.92; display:none;" />
         <h1>Print receipts from any web app. <span>Instantly.</span></h1>
         <p>
-          Replace PrintNode and broken <code>window.print()</code> dialogs with one open-source Rust stack. Direct native ESC/POS output for <strong>58mm &amp; 80mm</strong> thermal printers — self-hosted, zero vendor drivers.
+          One open-source Rust stack for direct native ESC/POS output to <strong>58mm &amp; 80mm</strong> thermal printers — self-hosted, zero browser dialogs, zero vendor drivers.
         </p>
         <div class="hero-actions">
           <a class="btn btn-accent" href="docs.html">Read Documentation</a>
@@ -151,56 +152,26 @@
       </div>
     </section>
 
-    <!-- Comparison -->
-    <section id="compare" class="band band-soft">
+    <!-- Architecture pillars (standalone, no comparison) -->
+    <section id="architecture" class="band band-soft">
       <div class="container">
         <div class="band-head">
-          <h2>Why teams replace PrintNode</h2>
-          <p>Keep full ownership of your print infrastructure and hardware profiles.</p>
+          <h2>Built to stand on its own</h2>
+          <p>Simple, auditable components you own from end to end.</p>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Capability</th>
-                <th class="hl">zeep</th>
-                <th>PrintNode</th>
-                <th>window.print()</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Bypass browser dialog</td>
-                <td class="hl yes">✓ Instant native</td>
-                <td class="yes">✓ Yes</td>
-                <td class="no">✗ Shows dialog</td>
-              </tr>
-              <tr>
-                <td>Self-hostable</td>
-                <td class="hl yes">✓ Docker / binary</td>
-                <td class="no">✗ Closed SaaS</td>
-                <td>—</td>
-              </tr>
-              <tr>
-                <td>Pricing</td>
-                <td class="hl yes">✓ Free (MIT / Apache-2.0)</td>
-                <td class="no">✗ Monthly fees</td>
-                <td>Free</td>
-              </tr>
-              <tr>
-                <td>Generic 58mm / 80mm USB</td>
-                <td class="hl yes">✓ No vendor driver</td>
-                <td>OS driver needed</td>
-                <td class="no">✗ Breaks alignment</td>
-              </tr>
-              <tr>
-                <td>Desktop agent size</td>
-                <td class="hl yes">✓ 6.3 MB (egui)</td>
-                <td>Proprietary</td>
-                <td>N/A</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="pillar-grid">
+          <div class="pillar">
+            <h3>Native Rust Core</h3>
+            <p>Shared <code>zeep-escpos</code>, <code>zeep-profiles</code>, and <code>zeep-transport</code> crates power the CLI, desktop app, and relay server.</p>
+          </div>
+          <div class="pillar">
+            <h3>Secure by Default</h3>
+            <p>Outbound <code>wss://</code> TLS via <code>rustls</code>, optional <code>ZEEP_API_KEY</code> auth across every API route and WebSocket, and CSRF guards on local UI.</p>
+          </div>
+          <div class="pillar">
+            <h3>Self-Host Ready</h3>
+            <p>Shipped with Docker Compose, automatic Caddy HTTPS/WSS, bare-metal <code>systemd</code> units, and atomic <code>state.json</code> persistence.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -300,6 +271,19 @@
       btn.textContent = "Copied";
       setTimeout(() => { btn.textContent = "Copy"; }, 1200);
     }
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      const btn = document.getElementById("themeToggle");
+      if (btn) btn.textContent = t === "dark" ? "☀" : "☾";
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      localStorage.setItem("zeep_theme", next);
+      applyTheme(next);
+    }
+    const savedTheme = localStorage.getItem("zeep_theme") ||
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyTheme(savedTheme);
     setWidth(58);
   </script>
 </body>
