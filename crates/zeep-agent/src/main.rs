@@ -25,7 +25,10 @@ fn main() {
 
     if let Some(ws_url) = get_flag_value(&args, "--connect") {
         let alias = get_flag_value(&args, "--alias").unwrap_or("kasir-utama");
-        relay_client::run_relay_client(ws_url, alias);
+        let token = get_flag_value(&args, "--token")
+            .map(String::from)
+            .or_else(|| std::env::var("ZEEP_API_KEY").ok());
+        relay_client::run_relay_client(ws_url, alias, token.as_deref());
         return;
     }
 
@@ -136,7 +139,7 @@ fn print_usage() {
          \n\
          Usage:\n\
            zeep [--port 8787]                              Jalankan local diagnostic UI\n\
-           zeep --connect ws://HOST:9090/v1/ws [--alias A] Hubungkan ke zeep-relay\n\
+           zeep --connect wss://HOST/v1/ws [--alias A] [--token KEY] Hubungkan ke zeep-relay\n\
            zeep --list                                     Daftar printer terdeteksi + profil\n\
            zeep --test [--width 58|80] [--device PATH]     Cetak test struk + auto-cut\n\
            zeep --text \"Halo\" [--device PATH]              Cetak teks kustom + auto-cut\n\
@@ -192,9 +195,20 @@ fn run_server(port: u16) {
 }
 
 fn handle_client(mut stream: TcpStream) {
-    let Some((method, path, body)) = read_http_request(&mut stream) else {
+    let Some((method, path, origin, body)) = read_http_request(&mut stream) else {
         return;
     };
+
+    // Guard local POST endpoints against cross-site browser requests (CSRF).
+    if method == "POST" && !is_allowed_origin(origin.as_deref()) {
+        respond(
+            &mut stream,
+            "403 Forbidden",
+            "application/json",
+            "{\"ok\":false,\"message\":\"Cross-origin request blocked by zeep CSRF guard\"}",
+        );
+        return;
+    }
 
     if method == "GET" && (path == "/" || path == "/index.html") {
         respond(&mut stream, "200 OK", "text/html; charset=utf-8", UI_HTML);
@@ -413,7 +427,18 @@ fn handle_client(mut stream: TcpStream) {
     respond(&mut stream, "404 Not Found", "text/plain", "Not Found");
 }
 
-fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, String)> {
+fn is_allowed_origin(origin: Option<&str>) -> bool {
+    let Some(o) = origin.map(str::trim).filter(|s| !s.is_empty()) else {
+        // CLI / curl / native apps omit Origin header.
+        return true;
+    };
+    o.starts_with("http://127.0.0.1")
+        || o.starts_with("http://localhost")
+        || o.starts_with("https://127.0.0.1")
+        || o.starts_with("https://localhost")
+}
+
+fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, Option<String>, String)> {
     let mut buffer = Vec::new();
     let mut chunk = [0u8; 4096];
     let mut header_end = None;
@@ -440,17 +465,18 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, String)>
     let method = parts.next()?.to_string();
     let path = parts.next()?.split('?').next()?.to_string();
 
-    let content_length: usize = lines
-        .find_map(|line| {
-            let (k, v) = line.split_once(':')?;
+    let mut content_length: usize = 0;
+    let mut origin: Option<String> = None;
+    for line in lines {
+        if let Some((k, v)) = line.split_once(':') {
             if k.eq_ignore_ascii_case("content-length") {
-                v.trim().parse::<usize>().ok()
-            } else {
-                None
+                content_length = v.trim().parse::<usize>().unwrap_or(0);
+            } else if k.eq_ignore_ascii_case("origin") {
+                origin = Some(v.trim().to_string());
             }
-        })
-        .unwrap_or(0)
-        .min(512_000);
+        }
+    }
+    let content_length = content_length.min(512_000);
 
     let body_start = hdr_end + 4;
     while buffer.len() < body_start + content_length {
@@ -463,7 +489,7 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, String, String)>
 
     let body_end = (body_start + content_length).min(buffer.len());
     let body = String::from_utf8_lossy(&buffer[body_start..body_end]).to_string();
-    Some((method, path, body))
+    Some((method, path, origin, body))
 }
 
 fn find_subsequence(haystack: &[u8], needle: &[u8]) -> Option<usize> {

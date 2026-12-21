@@ -1,7 +1,7 @@
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
-        Path, State,
+        Path, Query, State,
     },
     http::{HeaderMap, StatusCode},
     response::{Html, IntoResponse},
@@ -16,9 +16,36 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
     Arc,
 };
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::{mpsc, RwLock};
 
 const DASHBOARD_HTML: &str = include_str!("dashboard.html");
+const DEFAULT_TTL_SECS: u64 = 300;
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct JobOptions {
+    #[serde(default = "default_copies")]
+    pub copies: u8,
+    #[serde(default)]
+    pub cut: Option<String>,
+    #[serde(default)]
+    pub open_drawer: bool,
+    #[serde(default)]
+    pub drawer_pin: Option<u8>,
+    #[serde(default)]
+    pub beep: bool,
+}
+
+fn default_copies() -> u8 {
+    1
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct RegisteredPrinter {
@@ -48,9 +75,25 @@ pub struct PrintJob {
     pub target: String,
     pub paper_width_mm: u16,
     pub content_type: String,
-    pub payload: String,
+    pub payload: serde_json::Value,
+    #[serde(default)]
+    pub options: JobOptions,
+    #[serde(default)]
+    pub created_at: u64,
+    #[serde(default = "default_ttl")]
+    pub ttl_seconds: u64,
     pub status: String,
     pub message: Option<String>,
+}
+
+fn default_ttl() -> u64 {
+    DEFAULT_TTL_SECS
+}
+
+impl PrintJob {
+    pub fn is_expired(&self, now: u64) -> bool {
+        self.ttl_seconds > 0 && self.created_at > 0 && now.saturating_sub(self.created_at) > self.ttl_seconds
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -60,11 +103,21 @@ pub struct CreateJobRequest {
     pub idempotency_key: Option<String>,
     #[serde(default = "default_content_type")]
     pub content_type: String,
-    pub payload: String,
+    pub payload: serde_json::Value,
+    #[serde(default)]
+    pub options: JobOptions,
+    #[serde(default = "default_ttl")]
+    pub ttl_seconds: u64,
 }
 
 fn default_content_type() -> String {
     "test_receipt".into()
+}
+
+#[derive(Debug, Deserialize)]
+struct WsQuery {
+    #[serde(default)]
+    token: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -101,7 +154,8 @@ struct RelayPush<'a> {
     target: &'a str,
     paper_width_mm: u16,
     content_type: &'a str,
-    payload: &'a str,
+    payload: &'a serde_json::Value,
+    options: &'a JobOptions,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -112,6 +166,54 @@ struct Store {
     printers: HashMap<String, RegisteredPrinter>,
     jobs: Vec<PrintJob>,
     idempotency: HashMap<String, String>,
+}
+
+impl Store {
+    /// Collect and dispatch any queued jobs belonging to `agent_id`, expiring stale ones past TTL.
+    fn flush_queued_for_agent(&mut self, agent_id: &str, now: u64) -> (usize, usize) {
+        let Some(tx) = self.agent_txs.get(agent_id).cloned() else {
+            return (0, 0);
+        };
+        let mut dispatched = 0usize;
+        let mut expired = 0usize;
+
+        for job in &mut self.jobs {
+            if job.status != "queued" {
+                continue;
+            }
+            let belongs = self
+                .printers
+                .get(&job.printer_id)
+                .map(|p| p.agent_id == agent_id)
+                .unwrap_or(false);
+            if !belongs {
+                continue;
+            }
+            if job.is_expired(now) {
+                job.status = "expired".into();
+                job.message = Some("Expired before agent reconnected".into());
+                expired += 1;
+                continue;
+            }
+            let push = RelayPush {
+                msg_type: "print_job",
+                job_id: &job.id,
+                target: &job.target,
+                paper_width_mm: job.paper_width_mm,
+                content_type: &job.content_type,
+                payload: &job.payload,
+                options: &job.options,
+            };
+            if let Ok(json) = serde_json::to_string(&push) {
+                if tx.send(json).is_ok() {
+                    job.status = "dispatched".into();
+                    job.message = Some("Flushed to reconnected agent".into());
+                    dispatched += 1;
+                }
+            }
+        }
+        (dispatched, expired)
+    }
 }
 
 struct AppState {
@@ -127,7 +229,7 @@ impl AppState {
         format!("job-{n:05}")
     }
 
-    fn is_authorized(&self, headers: &HeaderMap) -> bool {
+    fn is_authorized(&self, headers: &HeaderMap, query_token: Option<&str>) -> bool {
         let Some(expected) = &self.api_key else {
             return true;
         };
@@ -138,6 +240,9 @@ impl AppState {
             if let Some(token) = auth.strip_prefix("Bearer ") {
                 return token.trim() == expected;
             }
+        }
+        if let Some(tok) = query_token {
+            return tok == expected;
         }
         false
     }
@@ -164,7 +269,6 @@ fn load_store(path: &std::path::Path) -> (Store, u64) {
         return (Store::default(), 0);
     };
     let mut store: Store = serde_json::from_str(&raw).unwrap_or_default();
-    // On restart, no WebSocket agents are connected yet.
     for a in store.agents.values_mut() {
         a.online = false;
     }
@@ -178,6 +282,14 @@ fn load_store(path: &std::path::Path) -> (Store, u64) {
         .max()
         .unwrap_or(0);
     (store, last_seq)
+}
+
+fn unauthorized() -> axum::response::Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(serde_json::json!({ "error": "unauthorized" })),
+    )
+        .into_response()
 }
 
 #[tokio::main]
@@ -197,7 +309,9 @@ async fn main() {
     let state_file = std::path::PathBuf::from(&data_dir).join("state.json");
     let (loaded_store, last_seq) = load_store(&state_file);
 
-    let api_key = std::env::var("ZEEP_API_KEY").ok().filter(|s| !s.trim().is_empty());
+    let api_key = std::env::var("ZEEP_API_KEY")
+        .ok()
+        .filter(|s| !s.trim().is_empty());
     let auth_label = if api_key.is_some() {
         "ENABLED (ZEEP_API_KEY)"
     } else {
@@ -219,7 +333,7 @@ async fn main() {
         .route("/v1/print-jobs", get(list_jobs).post(create_job))
         .route("/v1/print-jobs/:id", get(get_job))
         .route("/v1/ws", get(ws_handler))
-        // PrintNode-compatible read aliases for easy migration
+        // PrintNode-compatible aliases
         .route("/whoami", get(pn_whoami))
         .route("/computers", get(list_agents))
         .route("/printers", get(list_printers))
@@ -250,35 +364,64 @@ async fn health(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
     let online = store.agents.values().filter(|a| a.online).count();
     Json(serde_json::json!({
         "status": "ok",
+        "auth_enabled": state.api_key.is_some(),
         "agents_online": online,
         "printers": store.printers.len(),
         "jobs": store.jobs.len()
     }))
 }
 
-async fn list_agents(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
-    let store = state.store.read().await;
-    let agents: Vec<_> = store.agents.values().cloned().collect();
-    Json(serde_json::json!({ "agents": agents }))
+async fn pn_whoami(headers: HeaderMap, State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    if !state.is_authorized(&headers, None) {
+        return unauthorized();
+    }
+    Json(serde_json::json!({
+        "service": "zeep-relay",
+        "version": env!("CARGO_PKG_VERSION"),
+        "printnode_compat": true
+    }))
+    .into_response()
 }
 
-async fn list_printers(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
+async fn list_agents(headers: HeaderMap, State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    if !state.is_authorized(&headers, None) {
+        return unauthorized();
+    }
+    let store = state.store.read().await;
+    let agents: Vec<_> = store.agents.values().cloned().collect();
+    Json(serde_json::json!({ "agents": agents })).into_response()
+}
+
+async fn list_printers(
+    headers: HeaderMap,
+    State(state): State<Arc<AppState>>,
+) -> impl IntoResponse {
+    if !state.is_authorized(&headers, None) {
+        return unauthorized();
+    }
     let store = state.store.read().await;
     let mut printers: Vec<_> = store.printers.values().cloned().collect();
     printers.sort_by(|a, b| a.printer_id.cmp(&b.printer_id));
-    Json(serde_json::json!({ "printers": printers }))
+    Json(serde_json::json!({ "printers": printers })).into_response()
 }
 
-async fn list_jobs(State(state): State<Arc<AppState>>) -> Json<serde_json::Value> {
+async fn list_jobs(headers: HeaderMap, State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    if !state.is_authorized(&headers, None) {
+        return unauthorized();
+    }
     let store = state.store.read().await;
     let jobs: Vec<_> = store.jobs.iter().rev().take(50).cloned().collect();
-    Json(serde_json::json!({ "jobs": jobs }))
+    Json(serde_json::json!({ "jobs": jobs })).into_response()
 }
 
 async fn get_job(
+    headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
 ) -> impl IntoResponse {
+    if !state.is_authorized(&headers, None) {
+        return unauthorized();
+    }
     let store = state.store.read().await;
     match store.jobs.iter().find(|j| j.id == id) {
         Some(job) => (StatusCode::OK, Json(serde_json::json!(job))).into_response(),
@@ -290,33 +433,13 @@ async fn get_job(
     }
 }
 
-async fn pn_whoami(headers: HeaderMap, State(state): State<Arc<AppState>>) -> impl IntoResponse {
-    if !state.is_authorized(&headers) {
-        return (
-            StatusCode::UNAUTHORIZED,
-            Json(serde_json::json!({ "error": "unauthorized" })),
-        )
-            .into_response();
-    }
-    Json(serde_json::json!({
-        "service": "zeep-relay",
-        "version": env!("CARGO_PKG_VERSION"),
-        "printnode_compat": true
-    }))
-    .into_response()
-}
-
 async fn create_job(
     headers: HeaderMap,
     State(state): State<Arc<AppState>>,
     Json(req): Json<CreateJobRequest>,
 ) -> impl IntoResponse {
-    if !state.is_authorized(&headers) {
-        return (
-            StatusCode::UNAUTHORIZED,
-            Json(serde_json::json!({ "error": "unauthorized" })),
-        )
-            .into_response();
+    if !state.is_authorized(&headers, None) {
+        return unauthorized();
     }
     let mut store = state.store.write().await;
 
@@ -342,13 +465,16 @@ async fn create_job(
 
     let job_id = state.next_job_id();
     let mut job = PrintJob {
-        id: job_id.clone(),
+        id: job_id,
         idempotency_key: req.idempotency_key.clone(),
         printer_id: printer.printer_id.clone(),
         target: printer.target.clone(),
         paper_width_mm: printer.paper_width_mm,
         content_type: req.content_type,
         payload: req.payload,
+        options: req.options,
+        created_at: now_secs(),
+        ttl_seconds: req.ttl_seconds,
         status: "queued".into(),
         message: None,
     };
@@ -361,6 +487,7 @@ async fn create_job(
             paper_width_mm: job.paper_width_mm,
             content_type: &job.content_type,
             payload: &job.payload,
+            options: &job.options,
         };
         if let Ok(json) = serde_json::to_string(&push) {
             if tx.send(json).is_ok() {
@@ -390,10 +517,16 @@ async fn create_job(
 }
 
 async fn ws_handler(
+    headers: HeaderMap,
+    Query(query): Query<WsQuery>,
     ws: WebSocketUpgrade,
     State(state): State<Arc<AppState>>,
 ) -> impl IntoResponse {
+    if !state.is_authorized(&headers, query.token.as_deref()) {
+        return unauthorized();
+    }
     ws.on_upgrade(move |socket| handle_agent_socket(socket, state))
+        .into_response()
 }
 
 async fn handle_agent_socket(socket: WebSocket, state: Arc<AppState>) {
@@ -448,7 +581,10 @@ async fn handle_agent_socket(socket: WebSocket, state: Arc<AppState>) {
                         },
                     );
                 }
-                println!("Agent connected: {alias} ({agent_id})");
+                let (flushed, expired) = store.flush_queued_for_agent(&agent_id, now_secs());
+                println!(
+                    "Agent connected: {alias} ({agent_id}) | flushed={flushed} expired={expired}"
+                );
                 current_agent_id = Some(agent_id);
                 drop(store);
                 state.persist().await;
@@ -484,4 +620,90 @@ async fn handle_agent_socket(socket: WebSocket, state: Arc<AppState>) {
     }
 
     writer_task.abort();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_auth_checks_header_bearer_and_query() {
+        let state = AppState {
+            store: RwLock::new(Store::default()),
+            seq: AtomicU64::new(0),
+            api_key: Some("secret123".into()),
+            state_file: std::path::PathBuf::from("/tmp/zeep-test-unused.json"),
+        };
+
+        let empty = HeaderMap::new();
+        assert!(!state.is_authorized(&empty, None));
+        assert!(state.is_authorized(&empty, Some("secret123")));
+        assert!(!state.is_authorized(&empty, Some("wrong")));
+
+        let mut h = HeaderMap::new();
+        h.insert("x-api-key", "secret123".parse().unwrap());
+        assert!(state.is_authorized(&h, None));
+
+        let mut b = HeaderMap::new();
+        b.insert("authorization", "Bearer secret123".parse().unwrap());
+        assert!(state.is_authorized(&b, None));
+    }
+
+    #[test]
+    fn test_flush_queued_dispatches_and_expires_stale() {
+        let mut store = Store::default();
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        store.agent_txs.insert("agent-a".into(), tx);
+        store.printers.insert(
+            "a:p1".into(),
+            RegisteredPrinter {
+                printer_id: "a:p1".into(),
+                agent_id: "agent-a".into(),
+                agent_alias: "a".into(),
+                name: "POS 58".into(),
+                target: "/dev/usb/lp1".into(),
+                kind: "usblp".into(),
+                paper_width_mm: 58,
+                online: true,
+            },
+        );
+
+        let now = 1_000_000;
+        store.jobs.push(PrintJob {
+            id: "job-00001".into(),
+            idempotency_key: None,
+            printer_id: "a:p1".into(),
+            target: "/dev/usb/lp1".into(),
+            paper_width_mm: 58,
+            content_type: "text_plain".into(),
+            payload: serde_json::json!("fresh"),
+            options: JobOptions::default(),
+            created_at: now - 10,
+            ttl_seconds: 300,
+            status: "queued".into(),
+            message: None,
+        });
+        store.jobs.push(PrintJob {
+            id: "job-00002".into(),
+            idempotency_key: None,
+            printer_id: "a:p1".into(),
+            target: "/dev/usb/lp1".into(),
+            paper_width_mm: 58,
+            content_type: "text_plain".into(),
+            payload: serde_json::json!("stale"),
+            options: JobOptions::default(),
+            created_at: now - 500,
+            ttl_seconds: 300,
+            status: "queued".into(),
+            message: None,
+        });
+
+        let (dispatched, expired) = store.flush_queued_for_agent("agent-a", now);
+        assert_eq!(dispatched, 1);
+        assert_eq!(expired, 1);
+        assert_eq!(store.jobs[0].status, "dispatched");
+        assert_eq!(store.jobs[1].status, "expired");
+        assert!(rx.try_recv().is_ok());
+        assert!(rx.try_recv().is_err());
+    }
 }

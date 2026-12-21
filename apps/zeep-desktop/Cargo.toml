@@ -10,8 +10,10 @@ name = "zeep-desktop"
 path = "src/main.rs"
 
 [dependencies]
+zeep-agent = { path = "../../crates/zeep-agent" }
 zeep-escpos = { path = "../../crates/zeep-escpos" }
 zeep-profiles = { path = "../../crates/zeep-profiles" }
 zeep-transport = { path = "../../crates/zeep-transport" }
 eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"

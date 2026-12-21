@@ -3,7 +3,13 @@ mod theme;
 
 use eframe::egui::{self, Color32, Margin, Pos2, Rect, RichText, Rounding, Sense, Shadow, Stroke, Vec2};
 use icons::Icon;
+use std::path::PathBuf;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 use theme::Palette;
+use zeep_agent::relay_client::{run_relay_loop, RelayConfig, RelayStatus};
 use zeep_escpos::{
     format_pair, to_hex_preview, Align, CutMode, EscPos, PaperWidth, Receipt, ReceiptItem,
     TextSize,
@@ -50,6 +56,8 @@ struct ZeepApp {
     relay_url: String,
     pairing_token: String,
     device_alias: String,
+    relay_stop: Option<Arc<AtomicBool>>,
+    relay_status: Arc<Mutex<RelayStatus>>,
 
     profile_vendor: String,
     profile_model: String,
@@ -88,6 +96,7 @@ impl ZeepApp {
             )
         };
 
+        let (saved_url, saved_token, saved_alias) = load_relay_config();
         let mut app = Self {
             dark_mode,
             catalog,
@@ -105,9 +114,16 @@ impl ZeepApp {
             custom_align: Align::Left,
             qr_data: "https://github.com/zeep-print/zeep-print".into(),
             barcode_data: "ZEEP-2026".into(),
-            relay_url: "https://relay.example.com".into(),
-            pairing_token: String::new(),
-            device_alias: "kasir-utama".into(),
+            relay_url: saved_url,
+            pairing_token: saved_token,
+            device_alias: saved_alias,
+            relay_stop: None,
+            relay_status: Arc::new(Mutex::new(RelayStatus {
+                connected: false,
+                state_label: "Disconnected".into(),
+                last_event: "Belum terhubung ke zeep-relay.".into(),
+                jobs_printed: 0,
+            })),
             profile_vendor: vendor,
             profile_model: model,
             logs: Vec::new(),
@@ -759,10 +775,43 @@ impl ZeepApp {
         });
     }
 
+    fn start_relay(&mut self) {
+        self.stop_relay();
+        save_relay_config(&self.relay_url, &self.pairing_token, &self.device_alias);
+        let stop = Arc::new(AtomicBool::new(false));
+        let stop_clone = Arc::clone(&stop);
+        let status_clone = Arc::clone(&self.relay_status);
+        let cfg = RelayConfig {
+            ws_url: self.relay_url.trim().to_string(),
+            alias: self.device_alias.trim().to_string(),
+            token: {
+                let t = self.pairing_token.trim();
+                if t.is_empty() { None } else { Some(t.to_string()) }
+            },
+        };
+        std::thread::spawn(move || run_relay_loop(cfg, stop_clone, status_clone));
+        self.relay_stop = Some(stop);
+        self.push_log(
+            true,
+            "Relay",
+            format!("Menghubungkan ke {}...", self.relay_url),
+            String::new(),
+        );
+    }
+
+    fn stop_relay(&mut self) {
+        if let Some(flag) = self.relay_stop.take() {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+
     fn view_remote(&mut self, ui: &mut egui::Ui, p: &Palette) {
+        let status = self.relay_status.lock().map(|s| s.clone()).unwrap_or_default();
+        let is_running = self.relay_stop.is_some();
+
         ui.label(theme::semibold("Remote Pairing", 24.0_f32, p.text));
         ui.label(
-            RichText::new("Hubungkan desktop agent ini ke server zeep-relay agar browser mana pun bisa mencetak jarak jauh.")
+            RichText::new("Hubungkan desktop agent ini ke server zeep-relay (mendukung ws:// dan wss://).")
                 .size(13.0_f32)
                 .color(p.text_muted),
         );
@@ -772,24 +821,38 @@ impl ZeepApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(theme::semibold("Status Koneksi", 14.0_f32, p.text));
-                theme::pill(ui, "Menunggu Batch 5 (zeep-relay)", p.surface_subtle, p.border_strong, p.text_secondary);
+                if status.connected {
+                    theme::pill(ui, "Online · Connected", p.ok_soft, p.ok_border, p.ok_text);
+                } else {
+                    theme::pill(ui, &status.state_label, p.surface_subtle, p.border_strong, p.text_secondary);
+                }
             });
+            ui.label(
+                RichText::new(format!(
+                    "{}   ·   Remote job tercetak: {}",
+                    status.last_event, status.jobs_printed
+                ))
+                .size(12.0_f32)
+                .color(p.text_muted),
+            );
             ui.add_space(12.0_f32);
 
-            theme::field_label(ui, p, "Relay Server URL");
+            theme::field_label(ui, p, "Relay WebSocket URL");
             ui.add(
                 egui::TextEdit::singleline(&mut self.relay_url)
                     .desired_width(460.0_f32)
-                    .margin(Margin::symmetric(10.0_f32, 9.0_f32)),
+                    .margin(Margin::symmetric(10.0_f32, 9.0_f32))
+                    .hint_text("ws://127.0.0.1:9090/v1/ws atau wss://print.example.com/v1/ws"),
             );
 
             ui.add_space(6.0_f32);
-            theme::field_label(ui, p, "Pairing Token");
+            theme::field_label(ui, p, "API Key / Token (opsional)");
             ui.add(
                 egui::TextEdit::singleline(&mut self.pairing_token)
+                    .password(true)
                     .desired_width(460.0_f32)
                     .margin(Margin::symmetric(10.0_f32, 9.0_f32))
-                    .hint_text("Tempel token pairing dari dashboard zeep-relay"),
+                    .hint_text("Sesuai ZEEP_API_KEY di zeep-relay"),
             );
 
             ui.add_space(6.0_f32);
@@ -801,15 +864,26 @@ impl ZeepApp {
             );
 
             ui.add_space(12.0_f32);
-            if theme::primary_button(ui, p, "Simpan Konfigurasi Pairing").clicked() {
-                self.push_log(
-                    true,
-                    "Pairing",
-                    format!("Disimpan untuk '{}' ({})", self.device_alias, self.relay_url),
-                    String::new(),
-                );
-            }
+            ui.horizontal(|ui| {
+                if theme::primary_button(
+                    ui,
+                    p,
+                    if is_running { "Reconnect ke Relay" } else { "Simpan & Hubungkan" },
+                )
+                .clicked()
+                {
+                    self.start_relay();
+                }
+                if is_running && theme::secondary_button(ui, p, "Putuskan").clicked() {
+                    self.stop_relay();
+                    self.push_log(true, "Relay", "Koneksi dihentikan.".into(), String::new());
+                }
+            });
         });
+
+        if is_running {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(750));
+        }
     }
 
     fn view_profile_export(&mut self, ui: &mut egui::Ui, p: &Palette) {
@@ -1110,6 +1184,60 @@ fn load_logo_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
     let size = [img.width() as usize, img.height() as usize];
     let color_image = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
     Some(ctx.load_texture("zeep-logo", color_image, egui::TextureOptions::LINEAR))
+}
+
+fn config_file_path() -> PathBuf {
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    #[cfg(not(target_os = "windows"))]
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .unwrap_or_else(|| PathBuf::from("."));
+    base.join("zeep").join("config.json")
+}
+
+fn load_relay_config() -> (String, String, String) {
+    let default = (
+        "ws://127.0.0.1:9090/v1/ws".to_string(),
+        String::new(),
+        "kasir-utama".to_string(),
+    );
+    let Ok(raw) = std::fs::read_to_string(config_file_path()) else {
+        return default;
+    };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return default;
+    };
+    (
+        v.get("relay_url")
+            .and_then(|s| s.as_str())
+            .unwrap_or(&default.0)
+            .to_string(),
+        v.get("pairing_token")
+            .and_then(|s| s.as_str())
+            .unwrap_or("")
+            .to_string(),
+        v.get("device_alias")
+            .and_then(|s| s.as_str())
+            .unwrap_or(&default.2)
+            .to_string(),
+    )
+}
+
+fn save_relay_config(url: &str, token: &str, alias: &str) {
+    let path = config_file_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let json = serde_json::json!({
+        "relay_url": url.trim(),
+        "pairing_token": token.trim(),
+        "device_alias": alias.trim(),
+    });
+    let _ = std::fs::write(path, serde_json::to_string_pretty(&json).unwrap_or_default());
 }
 
 fn main() -> eframe::Result<()> {

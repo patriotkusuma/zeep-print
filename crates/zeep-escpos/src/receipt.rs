@@ -3,11 +3,19 @@
 use crate::{Align, CutMode, EscPos, PaperWidth, TextSize};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ReceiptItem {
+    #[cfg_attr(feature = "serde", serde(default = "default_qty"))]
     pub qty: u32,
     pub name: String,
     pub price: String,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub note: Option<String>,
+}
+
+#[cfg(feature = "serde")]
+fn default_qty() -> u32 {
+    1
 }
 
 impl ReceiptItem {
@@ -27,19 +35,33 @@ impl ReceiptItem {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Receipt {
+    #[cfg_attr(feature = "serde", serde(default))]
     pub title: String,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub subtitle_lines: Vec<String>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub meta: Vec<(String, String)>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub items: Vec<ReceiptItem>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub totals: Vec<(String, String)>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub grand_total: Option<(String, String)>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub barcode: Option<String>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub qr: Option<String>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub footer_lines: Vec<String>,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub feed_lines: u8,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub open_drawer: bool,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub drawer_pin: u8,
+    #[cfg_attr(feature = "serde", serde(default))]
     pub beep: bool,
 }
 
