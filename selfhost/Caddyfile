@@ -1,0 +1,4 @@
+{$ZEEP_DOMAIN:localhost} {
+	encode gzip
+	reverse_proxy zeep-relay:9090
+}

@@ -1,0 +1,18 @@
+[Unit]
+Description=zeep-relay Remote Print Relay Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zeep
+Group=zeep
+WorkingDirectory=/var/lib/zeep-relay
+Environment="ZEEP_DATA_DIR=/var/lib/zeep-relay"
+Environment="ZEEP_API_KEY=change-me"
+ExecStart=/usr/local/bin/zeep-relay --port 9090
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

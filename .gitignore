@@ -1,3 +1,5 @@
 /target
+/data
+selfhost/.env
 *.log
 .DS_Store

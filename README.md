@@ -54,18 +54,22 @@ cargo build --release
 ./target/release/zeep --beep
 ```
 
-### 3. Remote Printing (`zeep-relay` + Agent)
-```bash
-# Terminal 1: Start relay hub (dashboard at http://127.0.0.1:9090)
-ZEEP_API_KEY=change-me ./target/release/zeep-relay --port 9090
+### 3. Self-Hosted Remote Printing (`zeep-relay` + Agent)
+Full deployment bundle (Docker Compose, Caddy HTTPS/WSS, and `systemd` units) lives in [`selfhost/`](selfhost/README.md).
 
-# Terminal 2: Connect local printer agent (outbound WS, no port forwarding needed)
+```bash
+# Quick local run
+ZEEP_API_KEY=change-me ZEEP_DATA_DIR=./data ./target/release/zeep-relay --port 9090
+
+# Connect local printer agent (outbound WS, no port forwarding needed)
 ./target/release/zeep --connect ws://127.0.0.1:9090/v1/ws --alias kasir-utama
 ```
 
-Or self-host with Docker Compose:
+Or self-host with Docker Compose (persistent state in `./data/state.json`):
 ```bash
 docker compose up -d --build
+# Or production with automatic HTTPS/WSS via Caddy:
+cd selfhost && cp .env.example .env && docker compose --profile tls up -d --build
 ```
 
 ### PrintNode-Compatible Endpoints

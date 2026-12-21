@@ -1,0 +1,15 @@
+[Unit]
+Description=zeep Local Thermal Print Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zeep
+Group=lp
+ExecStart=/usr/local/bin/zeep --connect wss://print.example.com/v1/ws --alias kasir-utama
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

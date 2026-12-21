@@ -104,9 +104,10 @@ struct RelayPush<'a> {
     payload: &'a str,
 }
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 struct Store {
     agents: HashMap<String, AgentInfo>,
+    #[serde(skip)]
     agent_txs: HashMap<String, mpsc::UnboundedSender<String>>,
     printers: HashMap<String, RegisteredPrinter>,
     jobs: Vec<PrintJob>,
@@ -117,6 +118,7 @@ struct AppState {
     store: RwLock<Store>,
     seq: AtomicU64,
     api_key: Option<String>,
+    state_file: std::path::PathBuf,
 }
 
 impl AppState {
@@ -139,6 +141,43 @@ impl AppState {
         }
         false
     }
+
+    async fn persist(&self) {
+        let snapshot = {
+            let store = self.store.read().await;
+            serde_json::to_string_pretty(&*store).ok()
+        };
+        if let Some(json) = snapshot {
+            if let Some(parent) = self.state_file.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let tmp = self.state_file.with_extension("json.tmp");
+            if std::fs::write(&tmp, json).is_ok() {
+                let _ = std::fs::rename(&tmp, &self.state_file);
+            }
+        }
+    }
+}
+
+fn load_store(path: &std::path::Path) -> (Store, u64) {
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return (Store::default(), 0);
+    };
+    let mut store: Store = serde_json::from_str(&raw).unwrap_or_default();
+    // On restart, no WebSocket agents are connected yet.
+    for a in store.agents.values_mut() {
+        a.online = false;
+    }
+    for p in store.printers.values_mut() {
+        p.online = false;
+    }
+    let last_seq = store
+        .jobs
+        .iter()
+        .filter_map(|j| j.id.strip_prefix("job-")?.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0);
+    (store, last_seq)
 }
 
 #[tokio::main]
@@ -151,6 +190,13 @@ async fn main() {
         .and_then(|s| s.parse::<u16>().ok())
         .unwrap_or(9090);
 
+    let data_dir = std::env::var("ZEEP_DATA_DIR")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "./data".into());
+    let state_file = std::path::PathBuf::from(&data_dir).join("state.json");
+    let (loaded_store, last_seq) = load_store(&state_file);
+
     let api_key = std::env::var("ZEEP_API_KEY").ok().filter(|s| !s.trim().is_empty());
     let auth_label = if api_key.is_some() {
         "ENABLED (ZEEP_API_KEY)"
@@ -159,9 +205,10 @@ async fn main() {
     };
 
     let state = Arc::new(AppState {
-        store: RwLock::new(Store::default()),
-        seq: AtomicU64::new(0),
+        store: RwLock::new(loaded_store),
+        seq: AtomicU64::new(last_seq),
         api_key,
+        state_file: state_file.clone(),
     });
 
     let app = Router::new()
@@ -184,6 +231,7 @@ async fn main() {
     println!(" zeep-relay — Remote Print Relay Hub (v0.1)");
     println!(" Dashboard : http://127.0.0.1:{port}");
     println!(" WebSocket : ws://127.0.0.1:{port}/v1/ws");
+    println!(" State File: {}", state_file.display());
     println!(" API Auth  : {auth_label}");
     println!("==============================================");
 
@@ -331,6 +379,8 @@ async fn create_job(
         store.idempotency.insert(key, job.id.clone());
     }
     store.jobs.push(job.clone());
+    drop(store);
+    state.persist().await;
 
     (
         StatusCode::CREATED,
@@ -400,6 +450,8 @@ async fn handle_agent_socket(socket: WebSocket, state: Arc<AppState>) {
                 }
                 println!("Agent connected: {alias} ({agent_id})");
                 current_agent_id = Some(agent_id);
+                drop(store);
+                state.persist().await;
             }
             AgentMessage::JobAck {
                 job_id,
@@ -411,6 +463,8 @@ async fn handle_agent_socket(socket: WebSocket, state: Arc<AppState>) {
                     job.status = if ok { "printed".into() } else { "failed".into() };
                     job.message = Some(message);
                 }
+                drop(store);
+                state.persist().await;
             }
         }
     }
