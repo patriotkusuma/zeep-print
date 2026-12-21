@@ -1,0 +1,17 @@
+[package]
+name = "zeep-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Lightweight native desktop UI for zeep (egui/eframe + glow, zero webview)"
+
+[[bin]]
+name = "zeep-desktop"
+path = "src/main.rs"
+
+[dependencies]
+zeep-escpos = { path = "../../crates/zeep-escpos" }
+zeep-profiles = { path = "../../crates/zeep-profiles" }
+zeep-transport = { path = "../../crates/zeep-transport" }
+eframe = { version = "0.29", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+image = { version = "0.25", default-features = false, features = ["png"] }

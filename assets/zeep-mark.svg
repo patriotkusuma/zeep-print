@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <title>zeep-mark</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="printer-slot" d="M95 62 L417 62 C420.866 62 424 65.134 424 69 L424 69 C424 72.866 420.866 76 417 76 L95 76 C91.134 76 88 72.866 88 69 L88 69 C88 65.134 91.134 62 95 62 Z" fill="#64748b"/>
+    <path id="z-top-bar" d="M102 106 L288 106 L234 178 L102 178 C94 178 90 174 90 166 L90 118 C90 110 94 106 102 106 Z" fill="#0f172a"/>
+    <path id="z-diagonal-beam" d="M308 106 L404 106 C414 106 418 113 412 120 L200 398 L104 398 C94 398 90 391 96 384 Z" fill="#f97316"/>
+    <path id="z-bottom-receipt" d="M272 326 L404 326 C412 326 416 330 416 338 L416 398 L382 432 L348 398 L314 432 L280 398 L246 432 L212 398 Z" fill="#0f172a"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>icon-printer-58</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="body" d="M7 8 L17 8 C18.105 8 19 8.895 19 10 L19 16 C19 17.105 18.105 18 17 18 L7 18 C5.895 18 5 17.105 5 16 L5 10 C5 8.895 5.895 8 7 8 Z" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
+    <path id="paper-top" d="M9 3 L15 3 C15.552 3 16 3.448 16 4 L16 7 C16 7.552 15.552 8 15 8 L9 8 C8.448 8 8 7.552 8 7 L8 4 C8 3.448 8.448 3 9 3 Z" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
+    <polygon id="receipt" points="8,15 16,15 16,21 14,19.5 12,21 10,19.5 8,21" fill="#ffffff" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle id="led" cx="15.9" cy="11.5" r="1.1" fill="#f97316"/>
+  </g>
+</svg>

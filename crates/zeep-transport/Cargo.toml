@@ -1,0 +1,9 @@
+[package]
+name = "zeep-transport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-platform printer auto-discovery and raw transport (Linux usblp, Windows Spooler RAW, TCP 9100)"
+
+[dependencies]
+zeep-profiles = { path = "../zeep-profiles" }

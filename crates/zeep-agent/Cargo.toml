@@ -1,0 +1,17 @@
+[package]
+name = "zeep-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "zeep local print agent, CLI tester, diagnostic Web UI, and relay WS client"
+
+[[bin]]
+name = "zeep"
+path = "src/main.rs"
+
+[dependencies]
+zeep-escpos = { path = "../zeep-escpos" }
+zeep-profiles = { path = "../zeep-profiles" }
+zeep-transport = { path = "../zeep-transport" }
+serde_json = "1"
+tungstenite = "0.24"

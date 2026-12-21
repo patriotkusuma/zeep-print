@@ -1,0 +1,25 @@
+[meta]
+id = "xprinter-80mm"
+vendor = "Xprinter"
+model = "XP-N160II / XP-80 Series"
+verified = false
+
+[match]
+usb_vid = "0483"
+usb_pid = "5743"
+
+[paper]
+width_mm = 80
+printable_dots = 576
+cols_font_a = 48
+cols_font_b = 64
+
+[commands]
+init = "1B 40"
+cut_mode = "partial_feed"
+cut_feed_lines = 3
+qr_mode = "native"
+barcode_mode = "native"
+buzzer = "1B 42 02 02"
+drawer_pin = 2
+codepage = "pc437"

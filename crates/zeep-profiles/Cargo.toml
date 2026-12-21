@@ -1,0 +1,9 @@
+[package]
+name = "zeep-profiles"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Community TOML Printer Profile Catalog loader and matcher for 58mm & 80mm thermal printers"
+
+[dependencies]
+zeep-escpos = { path = "../zeep-escpos" }

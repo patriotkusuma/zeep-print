@@ -1,0 +1,25 @@
+[meta]
+id = "epson-tm-t82-80mm"
+vendor = "Epson"
+model = "TM-T82 / TM-T82X (80mm)"
+verified = false
+
+[match]
+usb_vid = "04b8"
+usb_pid = "0e15"
+
+[paper]
+width_mm = 80
+printable_dots = 576
+cols_font_a = 48
+cols_font_b = 64
+
+[commands]
+init = "1B 40"
+cut_mode = "partial_feed"
+cut_feed_lines = 3
+qr_mode = "native"
+barcode_mode = "native"
+buzzer = "07"
+drawer_pin = 2
+codepage = "pc437"

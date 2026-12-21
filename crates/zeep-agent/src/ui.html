@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>zeep — Remote Native Thermal Printing</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/zeep-icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #111827;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --paper: #fdfbf7;
+      --ink: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .brand h1 span { color: var(--accent); }
+    .badge {
+      background: rgba(249, 115, 22, 0.14);
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .device-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .device-bar label { font-size: 12px; color: var(--muted); }
+    input, select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.45;
+    }
+    button {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    button:hover { background: #475569; }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    main {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #f8fafc;
+    }
+    .card h2 span { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+    .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .checks { display: flex; gap: 14px; align-items: center; font-size: 13px; flex-wrap: wrap; }
+    .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; }
+    .paper-wrap { display: flex; justify-content: center; padding: 10px 0; overflow-x: auto; }
+    .paper {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.38;
+      padding: 16px 14px;
+      border-radius: 3px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 180px;
+      border-top: 3px dashed #cbd5e1;
+      border-bottom: 3px dashed #cbd5e1;
+      transition: width 0.2s ease;
+    }
+    .paper.w58 { width: 256px; }
+    .paper.w80 { width: 374px; }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--ok);
+      border-radius: 6px;
+      padding: 8px 10px;
+      word-break: break-all;
+    }
+    .log-item.err { border-left-color: var(--err); }
+    .log-head { display: flex; justify-content: space-between; margin-bottom: 3px; font-weight: 600; }
+    .ok-text { color: var(--ok); }
+    .err-text { color: var(--err); }
+    .hex-text { color: var(--muted); font-size: 10.5px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    pre.toml-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      margin: 10px 0 0 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/assets/zeep-icon.svg" alt="zeep" />
+      <h1>zeep<span>.</span></h1>
+      <span class="badge">ESC/POS · 58mm &amp; 80mm</span>
+    </div>
+    <div class="device-bar">
+      <label for="device">Device:</label>
+      <input id="device" list="deviceList" value="/dev/usb/lp1" size="18" placeholder="/dev/usb/lp1 atau tcp://ip:9100" />
+      <datalist id="deviceList"></datalist>
+      <button class="sm" onclick="refreshDevices()">Scan</button>
+      <label for="paperWidth">Paper:</label>
+      <select id="paperWidth" onchange="onWidthChange()">
+        <option value="58" selected>58mm (32 col)</option>
+        <option value="80">80mm (48 col)</option>
+      </select>
+      <label for="cutMode">Cut:</label>
+      <select id="cutMode" onchange="updateTomlPreview()">
+        <option value="partial_feed">Partial + Feed</option>
+        <option value="full_feed">Full + Feed</option>
+        <option value="partial_direct">Partial Direct</option>
+        <option value="full_direct">Full Direct</option>
+        <option value="none">No Cut (Manual)</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <div class="stack">
+      <section class="card">
+        <h2>Aksi Cepat <span>Diagnostic &amp; Hardware</span></h2>
+        <div class="row" style="margin-top:0; margin-bottom:10px;">
+          <div class="field">
+            <label for="storeName">Nama Toko (Test Struk)</label>
+            <input id="storeName" value="TOKO MAJU JAYA" oninput="renderReceiptPreview()" />
+          </div>
+          <div class="field" style="max-width:130px;">
+            <label for="drawerPin">Drawer Pin</label>
+            <select id="drawerPin" onchange="updateTomlPreview()">
+              <option value="2">Pin 2 (default)</option>
+              <option value="5">Pin 5</option>
+            </select>
+          </div>
+        </div>
+        <div class="quick-grid">
+          <button class="primary" onclick="printTestReceipt()">Cetak Test Struk</button>
+          <button onclick="sendAction('/api/init', {})">Init (ESC @)</button>
+          <button onclick="sendAction('/api/feed', { lines: '3' })">Feed 3 Baris</button>
+          <button onclick="sendAction('/api/cut', { cut_mode: val('cutMode'), feed: '3' })">Auto-Cut</button>
+          <button onclick="sendAction('/api/beep', {})">Beep Buzzer</button>
+          <button onclick="sendAction('/api/drawer', { pin: val('drawerPin') })">Cash Drawer</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Cetak Teks Kustom <span id="colHint">32 kolom (Font A) / 42 (Font B)</span></h2>
+        <textarea id="customText" rows="5" oninput="renderTextPreview()">Halo dari zeep!
+Native ESC/POS remote printing
+================================
+Status: OK</textarea>
+        <div class="row">
+          <div class="field">
+            <label for="align">Align</label>
+            <select id="align" onchange="renderTextPreview()">
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right">Right</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="size">Ukuran</label>
+            <select id="size" onchange="renderTextPreview()">
+              <option value="normal">Normal (1x1)</option>
+              <option value="double_height">Double Height (1x2)</option>
+              <option value="double_width">Double Width (2x1)</option>
+              <option value="double">Double Both (2x2)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="justify-content: space-between;">
+          <div class="checks">
+            <label><input type="checkbox" id="bold" onchange="renderTextPreview()" /> Bold</label>
+            <label><input type="checkbox" id="underline" onchange="renderTextPreview()" /> Underline</label>
+            <label><input type="checkbox" id="fontB" onchange="renderTextPreview()" /> Font B</label>
+            <label><input type="checkbox" id="textCut" checked /> Auto-Cut</label>
+          </div>
+          <button class="primary" onclick="printCustomText()">Cetak Teks</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Test QR Code <span>GS ( k (Native ESC/POS)</span></h2>
+        <div class="row" style="margin-top:0;">
+          <div class="field" style="flex:2;">
+            <label for="qrData">Isi QR Code</label>
+            <input id="qrData" value="https://github.com/zeep-print/zeep-print" />
+          </div>
+          <div class="field" style="max-width:110px;">
+            <label for="qrSize">Size (2-9)</label>
+            <input id="qrSize" type="number" min="2" max="9" value="5" />
+          </div>
+        </div>
+        <div class="row" style="justify-content: space-between;">
+          <label class="checks"><input type="checkbox" id="qrCut" checked /> Feed &amp; Auto-Cut</label>
+          <button class="primary" onclick="printQr()">Cetak QR</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Kirim Raw Hex Bytes <span>Eksperimen perintah ESC/POS</span></h2>
+        <div class="chips">
+          <button class="chip" onclick="setHex('1B 40')">Init</button>
+          <button class="chip" onclick="setHex('1B 40 48 49 21 0A 1B 64 03 1D 56 42 00')">HI! + Cut</button>
+          <button class="chip" onclick="setHex('1D 56 41 00')">Full Cut</button>
+          <button class="chip" onclick="setHex('1D 56 01')">Partial Direct</button>
+          <button class="chip" onclick="setHex('1B 42 02 02')">Beep</button>
+          <button class="chip" onclick="setHex('1B 70 00 19 FA')">Drawer P2</button>
+        </div>
+        <textarea id="rawHex" rows="2">1B 40 48 49 21 0A 1B 64 03 1D 56 42 00</textarea>
+        <div class="row" style="justify-content: flex-end;">
+          <button onclick="sendRawHex()">Kirim Hex</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Export Printer Profile (TOML) <span>Kontribusi ke profiles/</span></h2>
+        <div class="row" style="margin-top:0;">
+          <div class="field"><label for="profVendor">Vendor</label><input id="profVendor" value="Generic" oninput="updateTomlPreview()" /></div>
+          <div class="field"><label for="profModel">Model</label><input id="profModel" value="Thermal USB" oninput="updateTomlPreview()" /></div>
+          <button class="sm" onclick="copyToml()" style="align-self:flex-end; margin-bottom:2px;">Copy TOML</button>
+        </div>
+        <pre class="toml-box" id="tomlPreview"></pre>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Preview Kertas <span id="previewMode">58mm · Test Struk</span></h2>
+        <div class="paper-wrap">
+          <div class="paper w58" id="paper"></div>
+        </div>
+        <div class="muted" id="paperCaption" style="text-align:center;">Lebar standar 32 karakter (Font A)</div>
+      </section>
+
+      <section class="card">
+        <h2>Log Pengiriman <button class="sm" onclick="clearLog()">Clear</button></h2>
+        <div class="log" id="log">
+          <div class="muted">Belum ada perintah dikirim.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const val = (id) => el(id).value;
+    let logStarted = false;
+
+    function cols() { return val('paperWidth') === '80' ? 48 : 32; }
+    function colsB() { return val('paperWidth') === '80' ? 64 : 42; }
+
+    function onWidthChange() {
+      const mm = val('paperWidth');
+      el('paper').className = 'paper w' + mm;
+      el('colHint').textContent = `${cols()} kolom (Font A) / ${colsB()} (Font B)`;
+      el('paperCaption').textContent = `Lebar standar ${cols()} karakter (Font A · ${mm}mm)`;
+      renderReceiptPreview();
+      updateTomlPreview();
+    }
+
+    function addLog(ok, title, detail, hex) {
+      const log = el('log');
+      if (!logStarted) { log.innerHTML = ''; logStarted = true; }
+      const item = document.createElement('div');
+      item.className = 'log-item' + (ok ? '' : ' err');
+      const time = new Date().toLocaleTimeString('id-ID');
+      item.innerHTML =
+        `<div class="log-head"><span class="${ok ? 'ok-text' : 'err-text'}">${ok ? 'OK' : 'ERR'} · ${escapeHtml(title)}</span><span class="muted">${time}</span></div>` +
+        `<div>${escapeHtml(detail)}</div>` +
+        (hex ? `<div class="hex-text">${escapeHtml(hex)}</div>` : '');
+      log.prepend(item);
+    }
+
+    function clearLog() {
+      el('log').innerHTML = '<div class="muted">Log dibersihkan.</div>';
+      logStarted = false;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    async function refreshDevices() {
+      try {
+        const res = await fetch('/api/printers');
+        const data = await res.json();
+        const printers = data.printers || [];
+        const dl = el('deviceList');
+        dl.innerHTML = '';
+        printers.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.target;
+          opt.label = `${p.name}${p.matched_profile_id ? ' · ' + p.matched_profile_id : ''}`;
+          dl.appendChild(opt);
+        });
+        if (printers.length) {
+          const first = printers[0];
+          if (!val('device') || !printers.some((p) => p.target === val('device'))) {
+            el('device').value = first.target;
+          }
+          if (first.paper_width_mm === 80 || first.paper_width_mm === 58) {
+            el('paperWidth').value = String(first.paper_width_mm);
+            onWidthChange();
+          }
+          const summary = printers
+            .map((p) => `${p.name} [${p.kind}]${p.matched_profile_id ? ' -> ' + p.matched_profile_id : ''}`)
+            .join(' | ');
+          addLog(true, 'Scan', summary, '');
+        } else {
+          addLog(true, 'Scan', 'Tidak ada printer lokal terdeteksi', '');
+        }
+      } catch (e) {
+        addLog(false, 'Scan', String(e), '');
+      }
+    }
+
+    async function sendAction(path, params) {
+      const body = new URLSearchParams({
+        device: val('device'),
+        width: val('paperWidth'),
+        cut_mode: val('cutMode'),
+        ...params,
+      });
+      try {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+        });
+        const data = await res.json();
+        addLog(!!data.ok, path.replace('/api/', '').toUpperCase(), data.message || '', data.hex || '');
+      } catch (e) {
+        addLog(false, path, String(e), '');
+      }
+    }
+
+    function printTestReceipt() {
+      renderReceiptPreview();
+      sendAction('/api/test', {
+        store_name: val('storeName'),
+        cut: val('cutMode') === 'none' ? '0' : '1',
+      });
+    }
+
+    function printCustomText() {
+      renderTextPreview();
+      sendAction('/api/text', {
+        text: val('customText'),
+        align: val('align'),
+        size: val('size'),
+        bold: el('bold').checked ? '1' : '0',
+        underline: el('underline').checked ? '1' : '0',
+        font_b: el('fontB').checked ? '1' : '0',
+        cut: el('textCut').checked && val('cutMode') !== 'none' ? '1' : '0',
+      });
+    }
+
+    function printQr() {
+      sendAction('/api/qr', {
+        data: val('qrData'),
+        size: val('qrSize'),
+        cut: el('qrCut').checked && val('cutMode') !== 'none' ? '1' : '0',
+      });
+    }
+
+    function sendRawHex() { sendAction('/api/raw', { hex: val('rawHex') }); }
+    function setHex(h) { el('rawHex').value = h; }
+
+    function padPair(l, r, w) {
+      const s = w - l.length - r.length;
+      return s > 0 ? l + ' '.repeat(s) + r : l + ' ' + r;
+    }
+
+    function center(s, w) {
+      const pad = Math.max(0, Math.floor((w - s.length) / 2));
+      return ' '.repeat(pad) + s;
+    }
+
+    function renderReceiptPreview() {
+      const w = cols();
+      const mm = val('paperWidth');
+      el('previewMode').textContent = `${mm}mm · Test Struk`;
+      const name = (val('storeName').trim() || 'ZEEP TEST').toUpperCase();
+      const ruler = Array.from({ length: w }, (_, i) => (i + 1) % 10).join('');
+      const paper = el('paper');
+      paper.style.textAlign = 'left';
+      paper.style.fontWeight = '400';
+      paper.style.textDecoration = 'none';
+      paper.style.fontSize = '11.5px';
+      paper.textContent = [
+        center(name, w),
+        center('zeep - Native ESC/POS Print', w),
+        center(`Paper: ${mm}mm (${w} cols)`, w),
+        '='.repeat(w),
+        padPair('Profile', `generic-${mm}mm`, w),
+        padPair('Mode', 'RAW ESC/POS', w),
+        padPair('Auto-Cut', val('cutMode'), w),
+        '-'.repeat(w),
+        padPair('1x Kopi Susu', '18.000', w),
+        padPair('2x Roti Bakar', '24.000', w),
+        padPair('1x Es Teh Manis', '8.000', w),
+        '-'.repeat(w),
+        padPair('TOTAL', 'Rp 50.000', w),
+        '='.repeat(w),
+        ruler,
+        center('Scan QR Test:', w),
+        center('[##  ##  ##]', w),
+        center('[  ##  ##  ]', w),
+        center('[##  ##  ##]', w),
+        center('Powered by zeep (Rust)', w),
+        center('--- [ AUTO CUT ] ---', w),
+      ].join('\n');
+    }
+
+    function renderTextPreview() {
+      const mm = val('paperWidth');
+      el('previewMode').textContent = `${mm}mm · Teks Kustom`;
+      const paper = el('paper');
+      paper.style.textAlign = val('align');
+      paper.style.fontWeight = el('bold').checked ? '700' : '400';
+      paper.style.textDecoration = el('underline').checked ? 'underline' : 'none';
+      const size = val('size');
+      paper.style.fontSize = size === 'double' ? '17px' : size === 'double_height' ? '13.5px' : el('fontB').checked ? '9.5px' : '11.5px';
+      paper.textContent = val('customText');
+    }
+
+    function buildToml() {
+      const mm = val('paperWidth');
+      const dots = mm === '80' ? 576 : 384;
+      const vendor = val('profVendor').trim() || 'Generic';
+      const model = val('profModel').trim() || 'Thermal USB';
+      const id = `${vendor}-${model}-${mm}mm`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return `[meta]
+id = "${id}"
+vendor = "${vendor}"
+model = "${model}"
+verified = true
+
+[match]
+usb_vid = "0000"
+usb_pid = "0000"
+
+[paper]
+width_mm = ${mm}
+printable_dots = ${dots}
+cols_font_a = ${cols()}
+cols_font_b = ${colsB()}
+
+[commands]
+init = "1B 40"
+cut_mode = "${val('cutMode')}"
+cut_feed_lines = 3
+qr_mode = "native"
+barcode_mode = "native"
+buzzer = "1B 42 02 02"
+drawer_pin = ${val('drawerPin')}
+codepage = "pc437"`;
+    }
+
+    function updateTomlPreview() {
+      el('tomlPreview').textContent = buildToml();
+    }
+
+    function copyToml() {
+      navigator.clipboard?.writeText(buildToml());
+      addLog(true, 'Profile', 'TOML profile disalin ke clipboard.', '');
+    }
+
+    onWidthChange();
+    refreshDevices();
+  </script>
+</body>
+</html>

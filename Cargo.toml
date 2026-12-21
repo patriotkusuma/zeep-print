@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/zeep-escpos",
+    "crates/zeep-profiles",
+    "crates/zeep-transport",
+    "crates/zeep-agent",
+    "crates/zeep-relay",
+    "apps/zeep-desktop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

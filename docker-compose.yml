@@ -1,0 +1,10 @@
+services:
+  zeep-relay:
+    build: .
+    container_name: zeep-relay
+    ports:
+      - "9090:9090"
+    environment:
+      # Optional: set an API key to protect POST /v1/print-jobs & /whoami
+      ZEEP_API_KEY: ""
+    restart: unless-stopped
