@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512">
+  <title>zeep-icon</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="badge-bg" d="M128 24 L384 24 C441.438 24 488 70.562 488 128 L488 384 C488 441.438 441.438 488 384 488 L128 488 C70.562 488 24 441.438 24 384 L24 128 C24 70.562 70.562 24 128 24 Z" fill="#0f172a" stroke="#1e293b" stroke-width="4" stroke-miterlimit="10"/>
+    <path id="printer-slot" d="M118 106 L394 106 C397.314 106 400 108.686 400 112 L400 112 C400 115.314 397.314 118 394 118 L118 118 C114.686 118 112 115.314 112 112 L112 112 C112 108.686 114.686 106 118 106 Z" fill="#334155"/>
+    <path id="z-top-bar" d="M136 142 L290 142 L245 202 L136 202 C131 202 128 199 128 194 L128 150 C128 145 131 142 136 142 Z" fill="#f8fafc"/>
+    <path id="z-diagonal-beam" d="M306 142 L376 142 C383 142 386 147 382 152 L206 378 L136 378 C129 378 126 373 130 368 Z" fill="#f97316"/>
+    <path id="z-bottom-receipt" d="M267 318 L376 318 C381 318 384 321 384 326 L384 378 L357 404 L330 378 L303 404 L276 378 L249 404 L222 378 Z" fill="#f8fafc"/>
+  </g>
+</svg>

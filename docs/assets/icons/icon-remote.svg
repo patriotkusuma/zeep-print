@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>icon-remote</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="wave-outer" d="M4 8.5 C8.5 4.2 15.5 4.2 20 8.5" fill="none" stroke="#0f172a" stroke-width="1.9" stroke-linecap="round" stroke-miterlimit="10"/>
+    <path id="wave-inner" d="M7.2 11.8 C9.9 9.2 14.1 9.2 16.8 11.8" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-miterlimit="10"/>
+    <line id="beam" x1="12" y1="13" x2="12" y2="19" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-miterlimit="10"/>
+    <polyline id="arrow" points="8.5,16.5 12,20 15.5,16.5" fill="none" stroke="#0f172a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+  <title>icon-drawer</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path id="box" d="M5 7 L19 7 C20.105 7 21 7.895 21 9 L21 17 C21 18.105 20.105 19 19 19 L5 19 C3.895 19 3 18.105 3 17 L3 9 C3 7.895 3.895 7 5 7 Z" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
+    <line id="split" x1="3" y1="13" x2="21" y2="13" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" stroke-miterlimit="10"/>
+    <path id="handle" d="M10.1 15 L13.9 15 C14.508 15 15 15.492 15 16.1 L15 16.1 C15 16.708 14.508 17.2 13.9 17.2 L10.1 17.2 C9.492 17.2 9 16.708 9 16.1 L9 16.1 C9 15.492 9.492 15 10.1 15 Z" fill="#f97316"/>
+    <circle id="lock" cx="12" cy="10" r="1" fill="#0f172a"/>
+  </g>
+</svg>
