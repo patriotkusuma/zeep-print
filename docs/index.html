@@ -10,18 +10,12 @@
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://patriotkusuma.github.io/zeep-print/" />
   <link rel="icon" type="image/svg+xml" href="assets/zeep-icon.svg" />
-  <meta name="theme-color" content="#0b1120" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="zeep — Print Receipts from Any Web App. Instantly." />
-  <meta property="og:description" content="Open-source, self-hostable PrintNode alternative built in Rust. Direct native ESC/POS printing to 58mm & 80mm printers." />
+  <meta property="og:description" content="Open-source, self-hostable Rust stack for direct native ESC/POS printing to 58mm & 80mm thermal printers." />
   <meta property="og:url" content="https://patriotkusuma.github.io/zeep-print/" />
   <meta property="og:image" content="https://patriotkusuma.github.io/zeep-print/assets/zeep-logo-dark.png" />
-
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="zeep — Open-Source PrintNode Alternative in Rust" />
-  <meta name="twitter:description" content="Direct native printing to 58mm & 80mm thermal printers without browser dialogs." />
-  <meta name="twitter:image" content="https://patriotkusuma.github.io/zeep-print/assets/zeep-logo-dark.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +30,7 @@
     "alternateName": "zeep-print",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Linux, Windows",
-    "description": "Open-source, self-hostable remote native thermal printing platform built in Rust. Alternative to PrintNode for 58mm and 80mm ESC/POS printers.",
+    "description": "Open-source, self-hostable remote native thermal printing platform built in Rust for 58mm and 80mm ESC/POS printers.",
     "url": "https://patriotkusuma.github.io/zeep-print/",
     "downloadUrl": "https://github.com/patriotkusuma/zeep-print",
     "license": "https://opensource.org/licenses/MIT",
@@ -45,42 +39,42 @@
   </script>
 </head>
 <body>
-  <div class="hero-shell">
-    <header>
-      <div class="container nav">
-        <a class="brand" href="#top">
-          <img src="assets/zeep-icon.svg" alt="zeep" />
-          <span>zeep<span class="dot">.</span></span>
-        </a>
-        <div class="nav-right">
-          <a class="nav-link" href="#how">How it works</a>
-          <a class="nav-link" href="#architecture">Architecture</a>
-          <a class="nav-link" href="docs.html">Docs</a>
-          <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle dark mode" onclick="toggleTheme()">☾</button>
-          <a class="btn btn-accent btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
-        </div>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <img src="assets/zeep-icon.svg" alt="zeep" />
+        <span>zeep<span class="dot">.</span></span>
+      </a>
+      <div class="nav-right">
+        <a class="nav-link" href="#how">How it works</a>
+        <a class="nav-link" href="#profiles">Hardware</a>
+        <a class="nav-link" href="docs.html">Docs</a>
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle dark mode" onclick="toggleTheme()">☾</button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <section id="top" class="container hero">
+  <main id="top">
+    <section class="container hero">
       <div>
-        <img class="hero-logo" src="assets/zeep-logo-light.svg" alt="zeep — Remote Native Thermal Printing" style="filter: brightness(0) invert(1); opacity: 0.92; display:none;" />
+        <div class="hero-label">open-source · rust · mit / apache-2.0</div>
         <h1>Print receipts from any web app. <span>Instantly.</span></h1>
         <p>
-          One open-source Rust stack for direct native ESC/POS output to <strong>58mm &amp; 80mm</strong> thermal printers — self-hosted, zero browser dialogs, zero vendor drivers.
+          Direct native ESC/POS output for <strong>58mm &amp; 80mm</strong> thermal printers — self-hosted, zero browser print dialogs, zero vendor drivers.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-accent" href="docs.html">Read Documentation</a>
-          <a class="btn btn-ghost-dark" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">View Source</a>
+          <a class="btn btn-primary" href="docs.html">Read Docs</a>
+          <a class="btn btn-secondary" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">View Source</a>
         </div>
         <div class="proof-row">
           <div class="proof-item">
             <strong>6.3 MB</strong>
-            <span>Native desktop app (no webview)</span>
+            <span>Desktop app (no webview)</span>
           </div>
           <div class="proof-item">
             <strong>$0 / mo</strong>
-            <span>MIT OR Apache-2.0</span>
+            <span>Self-hosted &amp; open-source</span>
           </div>
           <div class="proof-item">
             <strong>Linux + Win</strong>
@@ -91,7 +85,7 @@
 
       <div class="stage" aria-label="Interactive receipt preview">
         <div class="stage-bar">
-          <span class="live-dot">● live esc/pos</span>
+          <span>esc/pos output</span>
           <div class="seg">
             <button id="btn58" class="active" type="button" onclick="setWidth(58)">58mm</button>
             <button id="btn80" type="button" onclick="setWidth(80)">80mm</button>
@@ -102,28 +96,24 @@
         </div>
       </div>
     </section>
-  </div>
 
-  <!-- Architecture strip -->
-  <div class="flow-strip">
-    <div class="container flow">
-      <div class="flow-node">Web POS <small>HTTPS</small></div>
-      <span class="flow-arrow">→</span>
-      <div class="flow-node">zeep-relay <small>Docker / VPS</small></div>
-      <span class="flow-arrow">→</span>
-      <div class="flow-node">zeep agent <small>outbound WSS</small></div>
-      <span class="flow-arrow">→</span>
-      <div class="flow-node">58mm / 80mm <small>USB / LAN 9100</small></div>
-    </div>
-  </div>
+    <section class="band band-subtle" style="padding: 20px 0;">
+      <div class="container flow">
+        <div class="flow-node">Web POS <small>HTTPS</small></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">zeep-relay <small>Docker / VPS</small></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">zeep agent <small>outbound WSS</small></div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">58mm / 80mm <small>USB / LAN 9100</small></div>
+      </div>
+    </section>
 
-  <main>
-    <!-- One API call + core benefits -->
     <section id="how" class="band">
       <div class="container">
         <div class="band-head">
           <h2>One POST request. Paper cuts in milliseconds.</h2>
-          <p>No port forwarding on store routers, no HTML layout hacks, no paid per-printer plans.</p>
+          <p>No port forwarding on store routers, no HTML print hacks.</p>
         </div>
         <div class="split">
           <div class="code-card">
@@ -132,56 +122,54 @@
           </div>
           <div class="benefit-list">
             <div class="benefit">
-              <h3>Works on cheap generic USB printers</h3>
-              <p>Linux talks directly to <code>/dev/usb/lp*</code> and reads USB <code>VID:PID</code> from sysfs. Windows prints RAW bytes through <code>winspool.drv</code>.</p>
+              <h3>Works on generic USB printers</h3>
+              <p>Linux writes to <code>/dev/usb/lp*</code> and reads USB <code>VID:PID</code> via sysfs. Windows prints RAW bytes via <code>winspool.drv</code>.</p>
             </div>
             <div class="benefit">
-              <h3>Offline queue + TTL built in</h3>
-              <p>If a store loses Wi-Fi, jobs stay queued and flush automatically on reconnect — or expire past <code>ttl_seconds</code> so stale orders never print late.</p>
+              <h3>Offline queue &amp; TTL</h3>
+              <p>Jobs sent while a store is offline stay queued and flush automatically on reconnect — or expire cleanly past <code>ttl_seconds</code>.</p>
             </div>
             <div class="benefit">
-              <h3>Auto-cut, QR, barcode &amp; cash drawer</h3>
-              <p>Native ESC/POS support for <code>GS V</code> cut modes, <code>GS ( k</code> QR codes, <code>CODE128</code>, buzzer beeps, and RJ11 drawer pins 2 &amp; 5.</p>
+              <h3>Auto-cut, QR, barcode &amp; drawer</h3>
+              <p>Native ESC/POS support for <code>GS V</code> cut modes, <code>GS ( k</code> QR codes, <code>CODE128</code>, buzzer beeps, and drawer pins 2 &amp; 5.</p>
             </div>
             <div class="benefit">
               <h3>Self-host in one command</h3>
-              <p>Ships with Docker Compose, automatic Caddy HTTPS/WSS, atomic <code>state.json</code> persistence, and optional <code>ZEEP_API_KEY</code> auth.</p>
+              <p>Docker Compose with optional Caddy auto-HTTPS/WSS, atomic <code>state.json</code> persistence, and optional <code>ZEEP_API_KEY</code> auth.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Architecture pillars (standalone, no comparison) -->
-    <section id="architecture" class="band band-soft">
+    <section class="band band-subtle">
       <div class="container">
         <div class="band-head">
           <h2>Built to stand on its own</h2>
-          <p>Simple, auditable components you own from end to end.</p>
+          <p>Simple, auditable Rust components you own end to end.</p>
         </div>
-        <div class="pillar-grid">
-          <div class="pillar">
+        <div class="grid-3">
+          <div class="card">
             <h3>Native Rust Core</h3>
-            <p>Shared <code>zeep-escpos</code>, <code>zeep-profiles</code>, and <code>zeep-transport</code> crates power the CLI, desktop app, and relay server.</p>
+            <p>Shared <code>zeep-escpos</code>, <code>zeep-profiles</code>, and <code>zeep-transport</code> crates power the CLI, desktop app, and relay.</p>
           </div>
-          <div class="pillar">
+          <div class="card">
             <h3>Secure by Default</h3>
-            <p>Outbound <code>wss://</code> TLS via <code>rustls</code>, optional <code>ZEEP_API_KEY</code> auth across every API route and WebSocket, and CSRF guards on local UI.</p>
+            <p>Outbound <code>wss://</code> TLS via <code>rustls</code>, <code>ZEEP_API_KEY</code> auth across every route &amp; WS, and CSRF guards on local UI.</p>
           </div>
-          <div class="pillar">
+          <div class="card">
             <h3>Self-Host Ready</h3>
-            <p>Shipped with Docker Compose, automatic Caddy HTTPS/WSS, bare-metal <code>systemd</code> units, and atomic <code>state.json</code> persistence.</p>
+            <p>Docker Compose, Caddy TLS, bare-metal <code>systemd</code> units, and atomic persistent state included in the repo.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Hardware profiles -->
-    <section class="band">
+    <section id="profiles" class="band">
       <div class="container">
         <div class="band-head">
           <h2>Ready for real 58mm &amp; 80mm hardware</h2>
-          <p>Test your printer in <code>zeep-desktop</code>, click <strong>Copy TOML</strong>, and contribute a profile PR.</p>
+          <p>Test your printer in <code>zeep-desktop</code>, click <strong>Copy TOML</strong>, and open a PR.</p>
         </div>
         <div class="profile-grid">
           <div class="prof">
@@ -196,9 +184,9 @@
             <strong>Epson TM-T82 / TM-T82X</strong>
             <span>04b8:0e15 · 48 col</span>
           </div>
-          <div class="prof" style="border-style:dashed; background:var(--bg-soft);">
+          <div class="prof" style="border-style:dashed; background:var(--bg-subtle);">
             <strong>+ Add your printer</strong>
-            <a href="docs.html#profiles" style="color:var(--accent-dark); font-family:inherit; font-size:12px; font-weight:600;">See TOML guide →</a>
+            <a href="docs.html#profiles" style="color:var(--accent); font-family:inherit; font-size:12px; font-weight:600;">See TOML schema →</a>
           </div>
         </div>
       </div>
@@ -209,7 +197,7 @@
     <div class="container footer-inner">
       <div style="display:flex; align-items:center; gap:8px;">
         <img src="assets/zeep-icon.svg" alt="" style="width:20px; height:20px; border-radius:4px;" />
-        <strong>zeep</strong> · Open-source remote native thermal printing · MIT OR Apache-2.0
+        <strong>zeep</strong> · MIT OR Apache-2.0
       </div>
       <div class="footer-links">
         <a href="docs.html">Docs</a>
@@ -221,6 +209,16 @@
   </footer>
 
   <script>
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      const btn = document.getElementById("themeToggle");
+      if (btn) btn.textContent = t === "dark" ? "☀" : "☾";
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      localStorage.setItem("zeep_theme", next);
+      applyTheme(next);
+    }
     function padPair(l, r, w) {
       const gap = w - l.length - r.length;
       return gap > 0 ? l + " ".repeat(gap) + r : l + " " + r;
@@ -262,7 +260,7 @@
       ],
       "grand_total": ["TOTAL", "Rp 50.000"]
     },
-    "options": { "cut": "partial_feed", "open_drawer": false }
+    "options": { "cut": "partial_feed" }
   }'`;
     }
     function copyCode(btn) {
@@ -271,19 +269,7 @@
       btn.textContent = "Copied";
       setTimeout(() => { btn.textContent = "Copy"; }, 1200);
     }
-    function applyTheme(t) {
-      document.documentElement.setAttribute("data-theme", t);
-      const btn = document.getElementById("themeToggle");
-      if (btn) btn.textContent = t === "dark" ? "☀" : "☾";
-    }
-    function toggleTheme() {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      localStorage.setItem("zeep_theme", next);
-      applyTheme(next);
-    }
-    const savedTheme = localStorage.getItem("zeep_theme") ||
-      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    applyTheme(savedTheme);
+    applyTheme(localStorage.getItem("zeep_theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
     setWidth(58);
   </script>
 </body>

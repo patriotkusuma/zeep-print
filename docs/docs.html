@@ -3,102 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Documentation — zeep (Remote Native Thermal Printing)</title>
-  <meta name="description" content="Complete documentation for zeep: CLI flags, self-hosting with Docker & Caddy, REST & WebSocket API, ESC/POS JSON receipt payloads, and TOML printer profiles." />
+  <title>Docs — zeep</title>
+  <meta name="description" content="Concise reference for zeep: quickstart, self-hosting, REST & WebSocket API, CLI flags, and TOML printer profiles." />
   <link rel="canonical" href="https://patriotkusuma.github.io/zeep-print/docs.html" />
   <link rel="icon" type="image/svg+xml" href="assets/zeep-icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <style>
-    .docs-layout {
-      display: grid;
-      grid-template-columns: 190px 1fr;
-      gap: 36px;
-      padding: 36px 0 56px;
-      align-items: start;
-    }
-    @media (max-width: 760px) {
-      .docs-layout { grid-template-columns: 1fr; gap: 20px; }
-      .docs-nav { position: static; display: flex; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
-    }
-    .docs-nav {
-      position: sticky;
-      top: 76px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-    }
-    .docs-nav a {
-      color: var(--ink-2);
-      padding: 4px 0;
-    }
-    .docs-nav a:hover { color: var(--accent); }
-    .docs-nav .nav-head {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin: 10px 0 2px;
-    }
-    .docs-content h1 {
-      margin: 0 0 8px;
-      font-size: 30px;
-      letter-spacing: -0.03em;
-    }
-    .docs-content h2 {
-      margin: 34px 0 10px;
-      padding-top: 18px;
-      border-top: 1px solid var(--line);
-      font-size: 19px;
-      letter-spacing: -0.02em;
-    }
-    .docs-content h3 {
-      margin: 20px 0 6px;
-      font-size: 14.5px;
-    }
-    .docs-content p, .docs-content li {
-      font-size: 14px;
-      color: var(--ink-2);
-    }
-    .docs-content code:not(pre code) {
-      background: var(--subtle);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      padding: 1px 5px;
-      font-size: 12.5px;
-      color: var(--ink);
-    }
-    .endpoint {
-      display: inline-block;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--subtle);
-      border: 1px solid var(--line);
-      margin-right: 6px;
-    }
-    .endpoint.post { color: #c2410c; background: #fff7ed; border-color: #fed7aa; }
-    .endpoint.get { color: #15803d; background: #f0fdf4; border-color: #bbf7d0; }
-    .docs-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      margin: 12px 0;
-    }
-    .docs-table th, .docs-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-      vertical-align: top;
-    }
-    .docs-table th { background: var(--subtle); font-weight: 600; font-size: 12px; color: var(--ink-2); }
-  </style>
 </head>
 <body>
   <header>
@@ -109,163 +21,66 @@
       </a>
       <div class="nav-right">
         <a class="nav-link" href="index.html">Home</a>
-        <a class="nav-link" href="docs.html" style="color:var(--ink); font-weight:600;">Docs</a>
+        <a class="nav-link active" href="docs.html">Docs</a>
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle dark mode" onclick="toggleTheme()">☾</button>
         <a class="btn btn-primary btn-sm" href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </header>
 
-  <main class="container docs-layout">
-    <nav class="docs-nav" aria-label="Documentation navigation">
-      <div class="nav-head">Getting Started</div>
-      <a href="#quickstart">Quickstart</a>
-      <a href="#desktop">Desktop App</a>
-      <a href="#selfhost">Self-Hosting</a>
-      <div class="nav-head">Reference</div>
-      <a href="#api">REST API</a>
-      <a href="#websocket">WebSocket Protocol</a>
-      <a href="#payloads">Payload Formats</a>
-      <a href="#cli">CLI Flags</a>
-      <a href="#profiles">Printer Profiles</a>
-    </nav>
+  <main class="container docs-wrap">
+    <h1>Documentation</h1>
+    <p>Essential reference to build, self-host, and integrate <code>zeep</code>.</p>
 
-    <article class="docs-content">
-      <h1>Documentation</h1>
-      <p>Everything needed to run <code>zeep</code> locally, self-host <code>zeep-relay</code>, send remote native ESC/POS jobs, and add new 58mm/80mm printer profiles.</p>
+    <h2>1. Build &amp; Run</h2>
+    <div class="code-card">
+      <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+      <pre>git clone https://github.com/patriotkusuma/zeep-print && cd zeep-print
+cargo test --workspace && cargo build --release
+./target/release/zeep --list        # detect USB/Serial/Spooler printers
+./target/release/zeep-desktop       # launch native GUI (no webview)</pre>
+    </div>
 
-      <h2 id="quickstart">Quickstart</h2>
-      <p>Build the full Rust workspace (requires stable Rust toolchain):</p>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>git clone https://github.com/patriotkusuma/zeep-print
-cd zeep-print
-cargo test --workspace
-cargo build --release</pre>
-      </div>
-      <p>Detect connected printers and their matched profiles:</p>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>./target/release/zeep --list</pre>
-      </div>
-
-      <h2 id="desktop">Desktop App (<code>zeep-desktop</code>)</h2>
-      <p>Lightweight native GUI built with <code>egui</code> + <code>glow</code> (zero webview, ~6.3 MB release binary on Linux). Runs cleanly on older POS hardware and includes:</p>
-      <ul>
-        <li><strong>Printers:</strong> Auto-discovers Linux <code>/dev/usb/lp*</code> (with USB <code>VID:PID</code>), Serial, Windows RAW Spooler, and manual LAN <code>tcp://ip:9100</code>.</li>
-        <li><strong>Test &amp; Preview:</strong> Live 58mm/80mm thermal receipt preview with auto-cut, buzzer, drawer pin 2/5, <code>CODE128</code>, and QR tests.</li>
-        <li><strong>Remote Pairing:</strong> Connects directly to <code>ws://</code> or <code>wss://</code> <code>zeep-relay</code> servers and persists config to <code>~/.config/zeep/config.json</code> (Linux) or <code>%APPDATA%\zeep\config.json</code> (Windows).</li>
-        <li><strong>Profile TOML:</strong> One-click TOML exporter ready to submit as a PR in <code>profiles/</code>.</li>
-      </ul>
-
-      <h2 id="selfhost">Self-Hosting <code>zeep-relay</code></h2>
-      <p>Deploy with Docker Compose using the bundle in <code>selfhost/</code>:</p>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>cd selfhost
-cp .env.example .env
-# Edit ZEEP_API_KEY and ZEEP_DOMAIN in .env
+    <h2>2. Self-Host (<code>zeep-relay</code>)</h2>
+    <div class="code-card">
+      <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+      <pre>cd selfhost && cp .env.example .env
 docker compose --profile tls up -d --build</pre>
-      </div>
-      <p>Environment variables:</p>
-      <table class="docs-table">
-        <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
-        <tr><td><code>ZEEP_PORT</code></td><td><code>9090</code></td><td>HTTP/WebSocket listening port</td></tr>
-        <tr><td><code>ZEEP_API_KEY</code></td><td>empty (open)</td><td>Protects all API endpoints and <code>/v1/ws</code></td></tr>
-        <tr><td><code>ZEEP_DATA_DIR</code></td><td><code>./data</code></td><td>Directory for atomic persistent <code>state.json</code></td></tr>
-        <tr><td><code>ZEEP_DOMAIN</code></td><td><code>localhost</code></td><td>Domain used by optional Caddy auto-TLS proxy</td></tr>
-      </table>
+    </div>
+    <p style="margin-top:8px;">Connect an agent (outbound WS/WSS, no port forwarding):</p>
+    <div class="code-card">
+      <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+      <pre>zeep --connect wss://print.example.com/v1/ws --alias kasir-utama --token "$ZEEP_API_KEY"</pre>
+    </div>
+    <p style="margin-top:8px;">Env vars: <code>ZEEP_PORT</code> (default <code>9090</code>), <code>ZEEP_API_KEY</code> (optional auth), <code>ZEEP_DATA_DIR</code> (<code>state.json</code> path), <code>ZEEP_DOMAIN</code> (Caddy TLS).</p>
 
-      <h2 id="api">REST API Reference</h2>
-      <p>When <code>ZEEP_API_KEY</code> is set, pass either <code>X-API-Key: &lt;key&gt;</code> or <code>Authorization: Bearer &lt;key&gt;</code>.</p>
-      <table class="docs-table">
-        <tr><th>Endpoint</th><th>Purpose</th></tr>
-        <tr><td><span class="endpoint get">GET</span><code>/health</code></td><td>Public health check (<code>status</code>, <code>auth_enabled</code>, <code>agents_online</code>)</td></tr>
-        <tr><td><span class="endpoint get">GET</span><code>/v1/agents</code></td><td>List registered store agents and online state</td></tr>
-        <tr><td><span class="endpoint get">GET</span><code>/v1/printers</code></td><td>List discovered printers across connected agents</td></tr>
-        <tr><td><span class="endpoint post">POST</span><code>/v1/print-jobs</code></td><td>Enqueue or immediately dispatch a remote print job</td></tr>
-        <tr><td><span class="endpoint get">GET</span><code>/v1/print-jobs</code></td><td>List recent print jobs (latest 50)</td></tr>
-        <tr><td><span class="endpoint get">GET</span><code>/v1/print-jobs/:id</code></td><td>Fetch single job status (<code>queued</code>, <code>dispatched</code>, <code>printed</code>, <code>failed</code>, <code>expired</code>)</td></tr>
-        <tr><td><span class="endpoint get">GET</span><code>/whoami</code>, <code>/computers</code>, <code>/printers</code>, <code>/printjobs</code></td><td>PrintNode-compatible route aliases</td></tr>
-      </table>
+    <h2>3. API Routes</h2>
+    <p>Pass <code>X-API-Key: &lt;key&gt;</code> or <code>Authorization: Bearer &lt;key&gt;</code> (for WS: <code>?token=&lt;key&gt;</code>).</p>
+    <table class="docs-table">
+      <tr><th>Route</th><th>Description</th></tr>
+      <tr><td><code>GET /health</code></td><td>Health check &amp; online agent count</td></tr>
+      <tr><td><code>GET /v1/agents</code></td><td>List registered agents</td></tr>
+      <tr><td><code>GET /v1/printers</code></td><td>List printers across agents</td></tr>
+      <tr><td><code>POST /v1/print-jobs</code></td><td>Send job (<code>escpos_receipt</code>, <code>escpos_base64</code>, <code>text_plain</code>, <code>test_receipt</code>)</td></tr>
+      <tr><td><code>GET /v1/print-jobs/:id</code></td><td>Job status (<code>queued</code>, <code>dispatched</code>, <code>printed</code>, <code>failed</code>, <code>expired</code>)</td></tr>
+      <tr><td><code>GET /v1/ws</code></td><td>Agent WebSocket (<code>hello</code> → <code>print_job</code> → <code>job_ack</code>)</td></tr>
+    </table>
 
-      <h2 id="websocket">WebSocket Protocol (<code>GET /v1/ws</code>)</h2>
-      <p>Agents connect outward (no port forwarding required). Authenticate via <code>?token=&lt;key&gt;</code>, <code>X-API-Key</code>, or <code>Authorization: Bearer</code>.</p>
-      <h3>1. Agent → Relay (<code>hello</code>)</h3>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>{
-  "type": "hello",
-  "agent_id": "agent-kasir-utama",
-  "alias": "kasir-utama",
-  "printers": [
-    { "id": "usb-0483-070b-lp1", "name": "USB Printer P", "target": "/dev/usb/lp1", "kind": "usblp", "paper_width_mm": 58 }
-  ]
-}</pre>
-      </div>
-      <h3>2. Relay → Agent (<code>print_job</code>)</h3>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>{
-  "type": "print_job",
-  "job_id": "job-00001",
-  "target": "/dev/usb/lp1",
-  "paper_width_mm": 58,
-  "content_type": "escpos_receipt",
-  "payload": { "title": "TOKO MAJU" },
-  "options": { "copies": 1, "cut": "partial_feed", "open_drawer": false }
-}</pre>
-      </div>
-      <h3>3. Agent → Relay (<code>job_ack</code>)</h3>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>{ "type": "job_ack", "job_id": "job-00001", "ok": true, "message": "Printed 616 bytes (1x) to /dev/usb/lp1" }</pre>
-      </div>
+    <h2>4. CLI Flags</h2>
+    <table class="docs-table">
+      <tr><th>Flag</th><th>Purpose</th></tr>
+      <tr><td><code>--port 8787</code></td><td>Local diagnostic web UI (CSRF-guarded)</td></tr>
+      <tr><td><code>--test --width 58|80</code></td><td>Print test receipt with auto-cut</td></tr>
+      <tr><td><code>--barcode "ZEEP-2026"</code></td><td>Print <code>CODE128</code> barcode</td></tr>
+      <tr><td><code>--raw "1B 40 48 49 0A"</code></td><td>Send raw ESC/POS hex bytes</td></tr>
+      <tr><td><code>--beep</code> / <code>--drawer</code> / <code>--cut</code></td><td>Hardware utility tests</td></tr>
+    </table>
 
-      <h2 id="payloads">Payload Formats</h2>
-      <table class="docs-table">
-        <tr><th><code>content_type</code></th><th>Description</th></tr>
-        <tr><td><code>escpos_receipt</code></td><td>Structured JSON receipt auto-fitted to 58mm (32 col) or 80mm (48 col)</td></tr>
-        <tr><td><code>escpos_base64</code></td><td>Raw ESC/POS byte stream encoded as standard Base64</td></tr>
-        <tr><td><code>text_plain</code></td><td>Plain text printed with init, feed, and configured cut mode</td></tr>
-        <tr><td><code>test_receipt</code></td><td>Built-in test receipt using <code>payload</code> string as store title</td></tr>
-      </table>
-      <h3><code>escpos_receipt</code> Example</h3>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>{
-  "title": "TOKO MAJU JAYA",
-  "subtitle_lines": ["Jl. Merdeka No. 1"],
-  "meta": [["No", "INV-001"], ["Kasir", "Budi"]],
-  "items": [
-    { "qty": 2, "name": "Kopi Susu Gula Aren", "price": "36.000", "note": "less ice" }
-  ],
-  "totals": [["Subtotal", "36.000"]],
-  "grand_total": ["TOTAL", "Rp 36.000"],
-  "barcode": "INV-001",
-  "qr": "https://example.com/r/001",
-  "footer_lines": ["Terima kasih!"]
-}</pre>
-      </div>
-
-      <h2 id="cli">CLI Flags (<code>zeep</code>)</h2>
-      <table class="docs-table">
-        <tr><th>Command</th><th>Description</th></tr>
-        <tr><td><code>zeep --port 8787</code></td><td>Start local diagnostic web UI (CSRF-guarded)</td></tr>
-        <tr><td><code>zeep --connect wss://HOST/v1/ws --alias A --token KEY</code></td><td>Connect agent to remote <code>zeep-relay</code></td></tr>
-        <tr><td><code>zeep --list</code></td><td>Print detected printers and matched TOML profiles</td></tr>
-        <tr><td><code>zeep --test --width 58|80 [--device PATH]</code></td><td>Print test receipt with auto-cut</td></tr>
-        <tr><td><code>zeep --text "Hello" [--device PATH]</code></td><td>Print custom text with auto-cut</td></tr>
-        <tr><td><code>zeep --barcode "ZEEP-2026"</code></td><td>Print <code>CODE128</code> barcode</td></tr>
-        <tr><td><code>zeep --beep</code> / <code>--drawer</code> / <code>--cut</code> / <code>--feed 3</code></td><td>Hardware utility tests</td></tr>
-        <tr><td><code>zeep --raw "1B 40 48 49 0A"</code></td><td>Send raw ESC/POS hex bytes</td></tr>
-        <tr><td><code>zeep --profile-template --width 58|80</code></td><td>Output starter TOML printer profile</td></tr>
-      </table>
-
-      <h2 id="profiles">Printer Profiles (TOML)</h2>
-      <p>Profiles live in <code>profiles/*.toml</code> and match automatically by USB <code>VID:PID</code>:</p>
-      <div class="code-block">
-        <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
-        <pre>[meta]
+    <h2 id="profiles">5. Printer Profile (TOML)</h2>
+    <p>Drop verified files into <code>profiles/</code> and open a PR:</p>
+    <div class="code-card">
+      <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
+      <pre>[meta]
 id = "stm32-0483-070b-58mm"
 vendor = "Generic / STMicroelectronics"
 model = "58mm Thermal USB (Auto-Cut)"
@@ -284,35 +99,39 @@ cols_font_b = 42
 [commands]
 init = "1B 40"
 cut_mode = "partial_feed"
-cut_feed_lines = 3
-qr_mode = "native"
-barcode_mode = "native"
-buzzer = "1B 42 02 02"
-drawer_pin = 2
-codepage = "pc437"</pre>
-      </div>
-      <p>Find USB IDs via <code>lsusb</code> (Linux) or Device Manager → Details → Hardware Ids (Windows), then open a PR following <a href="https://github.com/patriotkusuma/zeep-print/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener" style="color:var(--accent); font-weight:600;">CONTRIBUTING.md</a>.</p>
-    </article>
+drawer_pin = 2</pre>
+    </div>
   </main>
 
   <footer>
     <div class="container footer-inner">
-      <div>zeep · MIT OR Apache-2.0</div>
+      <div><strong>zeep</strong> · MIT OR Apache-2.0</div>
       <div class="footer-links">
         <a href="index.html">Home</a>
         <a href="https://github.com/patriotkusuma/zeep-print" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://github.com/patriotkusuma/zeep-print/blob/main/selfhost/README.md" target="_blank" rel="noopener">Self-Host</a>
+        <a href="https://github.com/patriotkusuma/zeep-print/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contributing</a>
       </div>
     </div>
   </footer>
 
   <script>
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      const btn = document.getElementById("themeToggle");
+      if (btn) btn.textContent = t === "dark" ? "☀" : "☾";
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      localStorage.setItem("zeep_theme", next);
+      applyTheme(next);
+    }
     function copyCode(btn) {
       const text = btn.parentElement.querySelector("pre").innerText;
       navigator.clipboard?.writeText(text);
       btn.textContent = "Copied";
       setTimeout(() => { btn.textContent = "Copy"; }, 1200);
     }
+    applyTheme(localStorage.getItem("zeep_theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   </script>
 </body>
 </html>
