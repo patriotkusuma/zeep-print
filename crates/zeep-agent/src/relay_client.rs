@@ -2,6 +2,7 @@
 //! Auto-reconnects with exponential backoff and handles `test_receipt`, `text_plain`,
 //! `escpos_base64`, and structured `escpos_receipt` JSON payloads.
 
+use crate::inventory::{self, Inventory};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -12,7 +13,7 @@ use std::time::Duration;
 use tungstenite::{connect, Message};
 use zeep_escpos::{CutMode, EscPos, PaperWidth, Receipt};
 use zeep_profiles::ProfileCatalog;
-use zeep_transport::{discover_printers, write_to_printer};
+use zeep_transport::TransportKind;
 
 #[derive(Clone, Debug)]
 pub struct RelayConfig {
@@ -54,17 +55,18 @@ pub fn run_relay_client(ws_url: &str, alias: &str, token: Option<&str>) {
     run_relay_loop(cfg, stop, status);
 }
 
-pub fn run_relay_loop(
-    cfg: RelayConfig,
-    stop: Arc<AtomicBool>,
-    status: Arc<Mutex<RelayStatus>>,
-) {
+pub fn run_relay_loop(cfg: RelayConfig, stop: Arc<AtomicBool>, status: Arc<Mutex<RelayStatus>>) {
     let agent_id = format!("agent-{}", cfg.alias.trim());
     let connect_url = build_ws_url(&cfg.ws_url, cfg.token.as_deref());
     let mut backoff_secs = 2u64;
 
     while !stop.load(Ordering::Relaxed) {
-        update_status(&status, false, "Connecting...", format!("Menghubungi {}", cfg.ws_url));
+        update_status(
+            &status,
+            false,
+            "Connecting...",
+            format!("Menghubungi {}", cfg.ws_url),
+        );
         match connect_and_pump(&connect_url, &agent_id, &cfg.alias, &stop, &status) {
             Ok(()) => {
                 if stop.load(Ordering::Relaxed) {
@@ -95,7 +97,12 @@ pub fn run_relay_loop(
         }
         backoff_secs = (backoff_secs * 2).min(30);
     }
-    update_status(&status, false, "Stopped", "Koneksi relay dihentikan.".into());
+    update_status(
+        &status,
+        false,
+        "Stopped",
+        "Koneksi relay dihentikan.".into(),
+    );
 }
 
 fn build_ws_url(base: &str, token: Option<&str>) -> String {
@@ -110,6 +117,27 @@ fn build_ws_url(base: &str, token: Option<&str>) -> String {
     format!("{base}{sep}token={tok}")
 }
 
+fn inventory_snapshot(catalog: &ProfileCatalog) -> Result<Vec<serde_json::Value>, String> {
+    let cfg = Inventory::load()?;
+    let printers = cfg.scan(catalog);
+    let mut list = Vec::new();
+    for p in &printers {
+        if inventory::resolve(&printers, &p.id, &p.target).is_err() {
+            continue;
+        }
+        let online = p.kind != TransportKind::Tcp || inventory::connect(&p.target).is_ok();
+        let settings = cfg.settings.get(&p.id);
+        list.push(serde_json::json!({
+            "id":p.id,"name":p.name,"kind":p.kind.as_str(),"target":p.target,
+            "paper_width_mm":p.paper_width_mm,"online":online,
+            "group":settings.map(|s|s.group.as_str()).unwrap_or_default(),
+            "is_default":cfg.default.as_ref()==Some(&p.id),
+            "profile":p.matched_profile_id,
+        }));
+    }
+    Ok(list)
+}
+
 fn connect_and_pump(
     ws_url: &str,
     agent_id: &str,
@@ -120,21 +148,27 @@ fn connect_and_pump(
     let (mut socket, _response) = connect(ws_url).map_err(|e| format!("WS connect failed: {e}"))?;
     println!("Connected to relay!");
 
-    let catalog = ProfileCatalog::builtin();
-    let printers = discover_printers(&catalog);
-    let printer_json: Vec<serde_json::Value> = printers
-        .iter()
-        .map(|p| {
-            serde_json::json!({
-                "id": p.id,
-                "name": p.name,
-                "target": p.target,
-                "kind": p.kind.as_str(),
-                "paper_width_mm": p.paper_width_mm,
-            })
-        })
-        .collect();
-
+    use tungstenite::stream::MaybeTlsStream;
+    let tcp = match socket.get_ref() {
+        MaybeTlsStream::Plain(s) => s,
+        MaybeTlsStream::Rustls(s) => &s.sock,
+        _ => return Err("Unsupported WS stream".into()),
+    };
+    tcp.set_read_timeout(Some(Duration::from_millis(400)))
+        .map_err(|e| e.to_string())?;
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    thread::spawn(move || {
+        let catalog = ProfileCatalog::builtin();
+        loop {
+            let snapshot = inventory_snapshot(&catalog);
+            if tx.send(snapshot).is_err() {
+                break;
+            }
+            thread::sleep(Duration::from_secs(3));
+        }
+    });
+    let mut printer_json = rx.recv().map_err(|e| e.to_string())??;
+    let count = printer_json.len();
     let hello = serde_json::json!({
         "type": "hello",
         "agent_id": agent_id,
@@ -149,12 +183,39 @@ fn connect_and_pump(
         status,
         true,
         "Connected",
-        format!("Online ({} printer terdaftar)", printers.len()),
+        format!("Online ({count} printer terdaftar)"),
     );
-    println!("Registered {} printer(s) with relay.", printers.len());
+    println!("Registered {count} printer(s) with relay.");
 
     while !stop.load(Ordering::Relaxed) {
-        let msg = socket.read().map_err(|e| format!("WS read error: {e}"))?;
+        if let Ok(snapshot) = rx.try_recv() {
+            let next = snapshot?;
+            if next != printer_json {
+                let update = serde_json::json!({"type":"inventory","printers":next});
+                socket
+                    .send(Message::Text(update.to_string()))
+                    .map_err(|e| e.to_string())?;
+                printer_json = next;
+                update_status(
+                    status,
+                    true,
+                    "Connected",
+                    format!("Inventaris diperbarui ({} printer)", printer_json.len()),
+                );
+            }
+        }
+        let msg = match socket.read() {
+            Ok(msg) => msg,
+            Err(tungstenite::Error::Io(e))
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                continue
+            }
+            Err(e) => return Err(format!("WS read error: {e}")),
+        };
         let Message::Text(text) = msg else {
             if matches!(msg, Message::Close(_)) {
                 return Ok(());
@@ -171,7 +232,10 @@ fn connect_and_pump(
 
         let job_id = val.get("job_id").and_then(|v| v.as_str()).unwrap_or("");
         let target = val.get("target").and_then(|v| v.as_str()).unwrap_or("");
-        let width_mm = val.get("paper_width_mm").and_then(|v| v.as_u64()).unwrap_or(58);
+        let width_mm = val
+            .get("paper_width_mm")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(58);
         let content_type = val
             .get("content_type")
             .and_then(|v| v.as_str())
@@ -195,7 +259,8 @@ fn connect_and_pump(
                 let mut total_bytes = 0usize;
                 let mut err_msg = None;
                 for _ in 0..copies {
-                    match write_to_printer(target, &bytes) {
+                    let id = val.get("device_id").and_then(|v| v.as_str()).unwrap_or("");
+                    match inventory::send(id, target, &bytes) {
                         Ok(n) => total_bytes += n,
                         Err(e) => {
                             err_msg = Some(e);
@@ -210,7 +275,10 @@ fn connect_and_pump(
                             s.jobs_printed += 1;
                             s.last_event = format!("{job_id} printed ({total_bytes} B)");
                         }
-                        (true, format!("Printed {total_bytes} bytes ({copies}x) to {target}"))
+                        (
+                            true,
+                            format!("Printed {total_bytes} bytes ({copies}x) to {target}"),
+                        )
                     }
                     Some(e) => {
                         eprintln!("[{job_id}] FAILED -> {e}");
@@ -274,7 +342,7 @@ pub fn build_job_bytes(
             receipt.render(width, cut_mode)
         }
         "text_plain" => {
-            let text = payload.as_str().unwrap_or("");
+            let text = payload.as_str().ok_or("text_plain expects a string")?;
             let mut p = EscPos::new();
             p.init();
             if beep {
@@ -286,8 +354,8 @@ pub fn build_job_bytes(
             }
             p.into_bytes()
         }
-        _ => {
-            let title = payload.as_str().unwrap_or("ZEEP TEST");
+        "test_receipt" => {
+            let title = payload.as_str().ok_or("test_receipt expects a string")?;
             let mut bytes =
                 EscPos::build_test_receipt(title, width, cut_mode != CutMode::None, cut_mode);
             if open_drawer {
@@ -297,6 +365,7 @@ pub fn build_job_bytes(
             }
             bytes
         }
+        _ => return Err(format!("Unsupported content_type: {content_type}")),
     };
 
     if content_type == "escpos_base64" && (open_drawer || beep) {
@@ -324,6 +393,13 @@ fn update_status(status: &Arc<Mutex<RelayStatus>>, connected: bool, label: &str,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_invalid_jobs_without_test_print() {
+        for kind in ["typo", "text_plain", "test_receipt"] {
+            assert!(build_job_bytes(kind, &serde_json::json!({}), PaperWidth::Mm58, None).is_err());
+        }
+    }
 
     #[test]
     fn test_build_ws_url_appends_token() {

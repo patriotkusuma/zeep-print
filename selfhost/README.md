@@ -1,6 +1,6 @@
 # Self-Hosting `zeep-relay`
 
-`zeep-relay` is designed to be dead-simple to self-host on any VPS, mini PC, or home server — with **persistent state** (`state.json` atomic writes), optional **`ZEEP_API_KEY` auth**, and **PrintNode-compatible endpoints**.
+`zeep-relay` is designed to be dead-simple to self-host on any VPS, mini PC, or home server — with **persistent state** (SQLite in `relay.sqlite3`), optional **`ZEEP_API_KEY` auth**, and **PrintNode-compatible endpoints**.
 
 ## Option 1 — Docker Compose (Recommended)
 
@@ -68,3 +68,9 @@ curl -X POST https://print.example.com/v1/print-jobs \
 ```
 
 PrintNode-compatible routes are also active: `/whoami`, `/computers`, `/printers`, and `/printjobs`.
+
+## Batch 7 storage upgrade
+
+Stop the old relay and back up the entire data volume before upgrading. Keep the same mount at `ZEEP_DATA_DIR`. Use one relay process per database. On first initialization the relay imports the old `state.json` transactionally. Invalid JSON stops startup. Restore a valid backup before trying again. After migration the old JSON is left untouched and becomes stale.
+
+For a consistent backup, stop the relay and copy the data directory including SQLite sidecar files. Restore the directory while stopped. Avoid deleting the database or starting an older binary against stale JSON. Old queued jobs could print again. Reconcile outstanding orders before resuming after a restore.

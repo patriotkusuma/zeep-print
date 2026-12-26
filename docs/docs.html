@@ -52,7 +52,7 @@ docker compose --profile tls up -d --build</pre>
       <button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button>
       <pre>zeep --connect wss://print.example.com/v1/ws --alias kasir-utama --token "$ZEEP_API_KEY"</pre>
     </div>
-    <p style="margin-top:8px;">Env vars: <code>ZEEP_PORT</code> (default <code>9090</code>), <code>ZEEP_API_KEY</code> (optional auth), <code>ZEEP_DATA_DIR</code> (<code>state.json</code> path), <code>ZEEP_DOMAIN</code> (Caddy TLS).</p>
+    <p style="margin-top:8px;">Env vars: <code>ZEEP_PORT</code> (default <code>9090</code>), <code>ZEEP_API_KEY</code> (optional auth), <code>ZEEP_DATA_DIR</code> (<code>relay.sqlite3</code> path), <code>ZEEP_DOMAIN</code> (Caddy TLS).</p>
 
     <h2>3. API Routes</h2>
     <p>Pass <code>X-API-Key: &lt;key&gt;</code> or <code>Authorization: Bearer &lt;key&gt;</code> (for WS: <code>?token=&lt;key&gt;</code>).</p>
@@ -62,7 +62,9 @@ docker compose --profile tls up -d --build</pre>
       <tr><td><code>GET /v1/agents</code></td><td>List registered agents</td></tr>
       <tr><td><code>GET /v1/printers</code></td><td>List printers across agents</td></tr>
       <tr><td><code>POST /v1/print-jobs</code></td><td>Send job (<code>escpos_receipt</code>, <code>escpos_base64</code>, <code>text_plain</code>, <code>test_receipt</code>)</td></tr>
-      <tr><td><code>GET /v1/print-jobs/:id</code></td><td>Job status (<code>queued</code>, <code>dispatched</code>, <code>printed</code>, <code>failed</code>, <code>expired</code>)</td></tr>
+      <tr><td><code>GET /v1/print-jobs/:id</code></td><td>Job status (<code>queued</code>, <code>dispatched</code>, <code>printed</code>, <code>failed</code>, <code>expired</code>, <code>cancelled</code>, <code>unknown</code>)</td></tr>
+      <tr><td><code>POST /v1/print-jobs/:id/cancel</code></td><td>Cancel a queued job</td></tr>
+      <tr><td><code>POST /v1/print-jobs/:id/reprint</code></td><td>Check previous output first. Send a fresh <code>idempotency_key</code> for one copy. Raw jobs excluded.</td></tr>
       <tr><td><code>GET /v1/ws</code></td><td>Agent WebSocket (<code>hello</code> → <code>print_job</code> → <code>job_ack</code>)</td></tr>
     </table>
 

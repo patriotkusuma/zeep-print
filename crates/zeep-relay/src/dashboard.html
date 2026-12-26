@@ -132,7 +132,7 @@
       <label for="payload">Isi / Nama Toko / Base64</label>
       <textarea id="payload" rows="3">TOKO MAJU JAYA</textarea>
       <div style="margin-top:12px;">
-        <button onclick="sendJob()">Kirim Print Job Sekarang</button>
+        <button id="send" onclick="sendJob()">Kirim Print Job Sekarang</button>
       </div>
     </section>
 
@@ -171,7 +171,7 @@
     function statusClass(s) {
       if (s === 'printed') return 'ok';
       if (s === 'failed') return 'err';
-      if (s === 'expired') return 'warn';
+      if (s === 'expired' || s === 'unknown') return 'warn';
       return 'muted';
     }
 
@@ -188,8 +188,8 @@
         showErr('');
         const prData = await prRes.json();
         const jbData = await jbRes.json();
-        const printers = prData.printers || [];
-        el('printerCount').textContent = `${printers.length} printer`;
+        const printers = (prData.printers || []).sort((a,b) => Number(b.online)-Number(a.online) || Number(b.is_default)-Number(a.is_default));
+        el('printerCount').textContent = `${printers.filter(p=>p.online).length}/${printers.length} online`;
         const sel = el('printerId');
         const prev = sel.value;
         sel.innerHTML = '';
@@ -200,7 +200,7 @@
             <div class="item">
               <div>
                 <strong>${esc(p.name)}</strong>
-                <div class="meta">${esc(p.printer_id)} · ${p.paper_width_mm}mm · agent: ${esc(p.agent_alias)}</div>
+                <div class="meta">${esc(p.printer_id)} · ${p.paper_width_mm}mm · agent: ${esc(p.agent_alias)} · ${esc(p.group || 'Tanpa grup')} ${p.is_default ? '· Utama' : ''} · ${esc(p.profile || 'Generik')}</div>
               </div>
               <span class="pill ${p.online ? 'ok' : 'muted'}">${p.online ? 'Online' : 'Offline'}</span>
             </div>
@@ -208,7 +208,8 @@
           printers.forEach(p => {
             const opt = document.createElement('option');
             opt.value = p.printer_id;
-            opt.textContent = `${p.name} (${p.paper_width_mm}mm — ${p.agent_alias})`;
+            opt.dataset.online = String(p.online);
+            opt.textContent = `${p.online ? '' : '[Offline] '}${p.group ? p.group+' / ' : ''}${p.name} (${p.paper_width_mm}mm — ${p.agent_alias})`;
             sel.appendChild(opt);
           });
           if (prev && printers.some(p => p.printer_id === prev)) sel.value = prev;
@@ -222,6 +223,8 @@
               <strong>${esc(j.id)}</strong> → <code>${esc(j.printer_id)}</code> (${esc(j.content_type)})
               <div class="meta">${esc(j.message || '')}</div>
             </div>
+            ${j.reprint_of ? '<small>Salinan ' + esc(j.reprint_of) + '</small>' : ''}
+            ${actionButton(j)}
             <span class="pill ${statusClass(j.status)}">${esc(j.status)}</span>
           </div>
         `).join('') : '<div class="muted">Belum ada job dikirim.</div>';
@@ -230,25 +233,47 @@
       }
     }
 
-    async function sendJob() {
-      const printer_id = el('printerId').value;
-      if (!printer_id) { showErr('Belum ada printer online.'); return; }
-      const res = await fetch('/v1/print-jobs', {
-        method: 'POST',
-        headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          printer_id,
-          idempotency_key: `ui-${Date.now()}`,
-          content_type: el('contentType').value,
-          payload: el('payload').value,
-          ttl_seconds: 300,
-        }),
-      });
-      if (res.status === 401) {
-        showErr('401 Unauthorized — masukkan ZEEP_API_KEY yang benar di kanan atas.');
-        return;
+    function actionButton(job) {
+      if (!/^job-[0-9]+$/.test(job.id)) return '';
+      if (job.status === 'queued') return '<button data-action="cancel" data-id="' + job.id + '">Batalkan</button>';
+      if (job.content_type === 'escpos_base64' || !['printed','failed','unknown','expired','cancelled'].includes(job.status)) return '';
+      return '<button data-action="reprint" data-id="' + job.id + '">Cetak ulang</button>';
+    }
+
+    let busy = false;
+    const pending = new Map();
+    async function submit(path, body) {
+      if (busy) return;
+      busy = true;
+      el('send').disabled = true;
+      const fingerprint = JSON.stringify([path, body]);
+      if (!pending.has(fingerprint)) pending.set(fingerprint, 'ui-' + crypto.getRandomValues(new Uint32Array(4)).join('-'));
+      try {
+        const res = await fetch('/v1/print-jobs' + path, {
+          method: 'POST', headers: authHeaders({'Content-Type':'application/json'}),
+          body: JSON.stringify({...body, idempotency_key: pending.get(fingerprint)})
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || res.status);
+        pending.delete(fingerprint);
+        await refreshAll();
+      } catch (err) {
+        showErr(String(err));
+      } finally {
+        setTimeout(() => { busy = false; el('send').disabled = false; }, 600);
       }
-      setTimeout(refreshAll, 250);
+    }
+    el('jobs').addEventListener('click', e => {
+      const {action, id} = e.target.dataset;
+      if (!action || busy) return;
+      if (action === 'reprint' && !confirm('Periksa hasil cetak sebelumnya. Cetak satu salinan lagi untuk ' + id + '?')) return;
+      submit('/' + id + '/' + action, {});
+    });
+    function sendJob() {
+      const printer_id = el('printerId').value;
+      if (!printer_id) return showErr('Belum ada printer terdaftar.');
+      if (el('printerId').selectedOptions[0]?.dataset.online === 'false' && !confirm('Printer offline. Masukkan pekerjaan ke antrean?')) return;
+      submit('', {printer_id, content_type:el('contentType').value, payload:el('payload').value, ttl_seconds:300});
     }
 
     refreshAll();

@@ -1,4 +1,4 @@
-mod relay_client;
+use zeep_agent::{inventory::Inventory, relay_client};
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -6,7 +6,7 @@ use std::net::{TcpListener, TcpStream};
 use std::thread;
 use zeep_escpos::{parse_hex_bytes, to_hex_preview, Align, CutMode, EscPos, PaperWidth, TextSize};
 use zeep_profiles::ProfileCatalog;
-use zeep_transport::{detect_devices, discover_printers, write_to_printer};
+use zeep_transport::{detect_devices, write_to_printer};
 
 const UI_HTML: &str = include_str!("ui.html");
 const ICON_SVG: &str = include_str!("../../../assets/zeep-icon.svg");
@@ -39,7 +39,7 @@ fn main() {
 
     if args.iter().any(|a| a == "--list") {
         let catalog = ProfileCatalog::builtin();
-        let printers = discover_printers(&catalog);
+        let printers = Inventory::load().unwrap_or_default().scan(&catalog);
         if printers.is_empty() {
             println!("Tidak ada printer terdeteksi.");
         } else {
@@ -50,9 +50,10 @@ fn main() {
                 };
                 let profile = p.matched_profile_id.as_deref().unwrap_or("unmatched");
                 println!(
-                    "[{}] {} | target={} | usb={} | profile={} | {}mm",
+                    "[{}] {} | id={} | target={} | usb={} | profile={} | {}mm",
                     p.kind.as_str(),
                     p.name,
+                    p.id,
                     p.target,
                     vid_pid,
                     profile,
@@ -63,15 +64,53 @@ fn main() {
         return;
     }
 
+    let cfg = match Inventory::load() {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{e}");
+            return;
+        }
+    };
+    let printers = cfg.scan(&ProfileCatalog::builtin());
+    let preferred = cfg
+        .default
+        .as_ref()
+        .or_else(|| printers.first().map(|p| &p.id));
     let device = get_flag_value(&args, "--device")
         .map(String::from)
-        .or_else(|| detect_devices().into_iter().next())
-        .unwrap_or_else(|| DEFAULT_DEVICE.to_string());
+        .or_else(|| {
+            printers
+                .iter()
+                .find(|p| Some(&p.id) == preferred)
+                .map(|p| p.target.clone())
+        })
+        .unwrap_or_default();
+    if device.is_empty() && !args.iter().any(|a| a == "--profile-template") {
+        eprintln!("Printer pilihan tidak tersedia");
+        std::process::exit(1)
+    }
+    let active = printers.iter().find(|p| p.target == device);
 
     let width = get_flag_value(&args, "--width")
         .map(PaperWidth::from_str)
-        .unwrap_or(PaperWidth::Mm58);
+        .unwrap_or_else(|| {
+            if active.is_some_and(|p| p.paper_width_mm == 80) {
+                PaperWidth::Mm80
+            } else {
+                PaperWidth::Mm58
+            }
+        });
 
+    let send_and_report = |device: &str, data: &[u8], label: &str| -> Result<(), String> {
+        let n = if let Some(p) = active {
+            zeep_agent::inventory::send(&p.id, device, data)?
+        } else {
+            write_to_printer(device, data)?
+        };
+        println!("OK [{label}] -> {n} bytes to {device}");
+        println!("HEX: {}", to_hex_preview(data, 64));
+        Ok(())
+    };
     let result = if args.iter().any(|a| a == "--test") {
         let data = EscPos::build_test_receipt("ZEEP TEST", width, true, CutMode::PartialFeed);
         send_and_report(&device, &data, &format!("Test receipt {}mm", width.mm()))
@@ -160,13 +199,6 @@ fn get_flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
         .map(String::as_str)
 }
 
-fn send_and_report(device: &str, data: &[u8], label: &str) -> Result<(), String> {
-    let n = write_to_printer(device, data)?;
-    println!("OK [{label}] -> {n} bytes to {device}");
-    println!("HEX: {}", to_hex_preview(data, 64));
-    Ok(())
-}
-
 fn run_server(port: u16) {
     let addr = format!("127.0.0.1:{port}");
     let listener = TcpListener::bind(&addr).unwrap_or_else(|e| {
@@ -222,7 +254,7 @@ fn handle_client(mut stream: TcpStream) {
 
     if method == "GET" && path == "/api/printers" {
         let catalog = ProfileCatalog::builtin();
-        let printers = discover_printers(&catalog);
+        let printers = Inventory::load().unwrap_or_default().scan(&catalog);
         let items: Vec<String> = printers
             .iter()
             .map(|p| {
@@ -400,7 +432,11 @@ fn handle_client(mut stream: TcpStream) {
         let resp_json = match build_result {
             Ok(bytes) => {
                 let hex = to_hex_preview(&bytes, 48);
-                match write_to_printer(device, &bytes) {
+                let result = match form.get("device_id").filter(|id| !id.is_empty()) {
+                    Some(id) => zeep_agent::inventory::send(id, device, &bytes),
+                    None => write_to_printer(device, &bytes),
+                };
+                match result {
                     Ok(n) => format!(
                         "{{\"ok\":true,\"message\":\"Terkirim {} byte ke {}\",\"hex\":\"{}\"}}",
                         n,

@@ -78,6 +78,14 @@ pub fn detect_devices() -> Vec<String> {
         .collect()
 }
 
+pub fn write_identified(printer: &DetectedPrinter, data: &[u8]) -> Result<usize, String> {
+    #[cfg(target_os = "linux")]
+    if matches!(printer.kind, TransportKind::UsbLp | TransportKind::Serial) {
+        return linux::write_checked(&printer.target, data, Some(&printer.id));
+    }
+    write_to_printer(&printer.target, data)
+}
+
 /// Write raw ESC/POS bytes to a target:
 /// - `tcp://host:9100` (all platforms)
 /// - `spool://<printer-name>` (Windows RAW Print Spooler)

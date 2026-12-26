@@ -224,7 +224,7 @@
     </div>
     <div class="device-bar">
       <label for="device">Device:</label>
-      <input id="device" list="deviceList" value="/dev/usb/lp1" size="18" placeholder="/dev/usb/lp1 atau tcp://ip:9100" />
+      <input id="device" list="deviceList" value="" size="18" placeholder="/dev/usb/lp1 atau tcp://ip:9100" />
       <datalist id="deviceList"></datalist>
       <button class="sm" onclick="refreshDevices()">Scan</button>
       <label for="paperWidth">Paper:</label>
@@ -418,12 +418,13 @@ Status: OK</textarea>
         printers.forEach((p) => {
           const opt = document.createElement('option');
           opt.value = p.target;
+          opt.dataset.id = p.id;
           opt.label = `${p.name}${p.matched_profile_id ? ' · ' + p.matched_profile_id : ''}`;
           dl.appendChild(opt);
         });
         if (printers.length) {
           const first = printers[0];
-          if (!val('device') || !printers.some((p) => p.target === val('device'))) {
+          if (!val('device')) {
             el('device').value = first.target;
           }
           if (first.paper_width_mm === 80 || first.paper_width_mm === 58) {
@@ -443,8 +444,11 @@ Status: OK</textarea>
     }
 
     async function sendAction(path, params) {
+      if (!val('device').trim()) return addLog(false, 'Target', 'Pilih printer terlebih dahulu.', '');
+      const selected = Array.from(el('deviceList').options).find(opt => opt.value === val('device'));
       const body = new URLSearchParams({
         device: val('device'),
+        device_id: selected?.dataset.id || '',
         width: val('paperWidth'),
         cut_mode: val('cutMode'),
         ...params,

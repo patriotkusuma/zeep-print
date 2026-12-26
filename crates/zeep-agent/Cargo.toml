@@ -20,3 +20,4 @@ zeep-transport = { path = "../zeep-transport" }
 base64 = "0.22"
 serde_json = "1"
 tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+serde = { version = "1", features = ["derive"] }

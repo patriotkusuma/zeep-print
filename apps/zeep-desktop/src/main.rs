@@ -1,7 +1,10 @@
 mod icons;
+mod management;
 mod theme;
 
-use eframe::egui::{self, Color32, Margin, Pos2, Rect, RichText, Rounding, Sense, Shadow, Stroke, Vec2};
+use eframe::egui::{
+    self, Color32, Margin, Pos2, Rect, RichText, Rounding, Sense, Shadow, Stroke, Vec2,
+};
 use icons::Icon;
 use std::path::PathBuf;
 use std::sync::{
@@ -9,13 +12,13 @@ use std::sync::{
     Arc, Mutex,
 };
 use theme::Palette;
+use zeep_agent::inventory::{self, Inventory};
 use zeep_agent::relay_client::{run_relay_loop, RelayConfig, RelayStatus};
 use zeep_escpos::{
-    format_pair, to_hex_preview, Align, CutMode, EscPos, PaperWidth, Receipt, ReceiptItem,
-    TextSize,
+    format_pair, to_hex_preview, Align, CutMode, EscPos, PaperWidth, Receipt, ReceiptItem, TextSize,
 };
 use zeep_profiles::ProfileCatalog;
-use zeep_transport::{discover_printers, write_to_printer, DetectedPrinter};
+use zeep_transport::DetectedPrinter;
 
 const ICON_PNG: &[u8] = include_bytes!("../../../assets/zeep-icon-128.png");
 
@@ -38,6 +41,7 @@ struct ZeepApp {
     dark_mode: bool,
     catalog: ProfileCatalog,
     printers: Vec<DetectedPrinter>,
+    manager: management::Manager,
     selected_target: String,
     manual_tcp: String,
     tab: Tab,
@@ -73,34 +77,47 @@ impl ZeepApp {
         let logo_texture = load_logo_texture(&cc.egui_ctx);
 
         let catalog = ProfileCatalog::builtin();
-        let printers = discover_printers(&catalog);
-        let (selected_target, paper_width, vendor, model) = if let Some(first) = printers.first() {
-            let w = if first.paper_width_mm >= 72 {
-                PaperWidth::Mm80
+        let mut manager = management::Manager::default();
+        match Inventory::load() {
+            Ok(cfg) => manager.config = cfg,
+            Err(e) => manager.error = e,
+        }
+        let printers = manager.config.scan(&catalog);
+        manager.selected = manager
+            .config
+            .default
+            .clone()
+            .or_else(|| printers.first().map(|p| p.id.clone()))
+            .unwrap_or_default();
+        let (selected_target, paper_width, vendor, model) =
+            if let Some(first) = printers.iter().find(|p| p.id == manager.selected) {
+                let w = if first.paper_width_mm >= 72 {
+                    PaperWidth::Mm80
+                } else {
+                    PaperWidth::Mm58
+                };
+                let (v, m) = first
+                    .matched_profile_id
+                    .as_deref()
+                    .and_then(|id| catalog.find_by_id(id))
+                    .map(|p| (p.vendor.clone(), p.model.clone()))
+                    .unwrap_or_else(|| ("Generic".into(), "Thermal USB".into()));
+                (first.target.clone(), w, v, m)
             } else {
-                PaperWidth::Mm58
+                (
+                    String::new(),
+                    PaperWidth::Mm58,
+                    "Generic".into(),
+                    "Thermal USB".into(),
+                )
             };
-            let (v, m) = first
-                .matched_profile_id
-                .as_deref()
-                .and_then(|id| catalog.find_by_id(id))
-                .map(|p| (p.vendor.clone(), p.model.clone()))
-                .unwrap_or_else(|| ("Generic".into(), "Thermal USB".into()));
-            (first.target.clone(), w, v, m)
-        } else {
-            (
-                "/dev/usb/lp1".to_string(),
-                PaperWidth::Mm58,
-                "Generic".into(),
-                "Thermal USB".into(),
-            )
-        };
 
         let (saved_url, saved_token, saved_alias) = load_relay_config();
         let mut app = Self {
             dark_mode,
             catalog,
             printers,
+            manager,
             selected_target,
             manual_tcp: "tcp://192.168.1.50:9100".into(),
             tab: Tab::Printers,
@@ -133,7 +150,7 @@ impl ZeepApp {
             true,
             "Siap",
             if count > 0 {
-                format!("{count} printer lokal ditemukan")
+                format!("{count} printer terdaftar")
             } else {
                 "Belum ada printer USB terdeteksi — bisa pakai LAN TCP 9100".into()
             },
@@ -151,24 +168,19 @@ impl ZeepApp {
     }
 
     fn refresh_printers(&mut self) {
-        self.printers = discover_printers(&self.catalog);
-        if let Some(first) = self.printers.first() {
-            if !self.printers.iter().any(|p| p.target == self.selected_target) {
-                self.selected_target = first.target.clone();
-                self.paper_width = if first.paper_width_mm >= 72 {
-                    PaperWidth::Mm80
-                } else {
-                    PaperWidth::Mm58
-                };
-            }
-        }
+        self.scan();
         let n = self.printers.len();
-        self.push_log(true, "Scan", format!("{n} printer terdeteksi"), String::new());
+        self.push_log(
+            true,
+            "Scan",
+            format!("{n} printer terdeteksi"),
+            String::new(),
+        );
     }
 
     fn send_bytes(&mut self, label: &str, bytes: &[u8]) {
         let hex = to_hex_preview(bytes, 24);
-        match write_to_printer(&self.selected_target, bytes) {
+        match inventory::send(&self.manager.selected, &self.selected_target, bytes) {
             Ok(n) => self.push_log(
                 true,
                 label,
@@ -229,6 +241,14 @@ impl eframe::App for ZeepApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let p = self.palette();
 
+        ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        if self
+            .manager
+            .next_scan
+            .map_or(true, |due| std::time::Instant::now() >= due)
+        {
+            self.scan();
+        }
         // Sidebar
         egui::SidePanel::left("sidebar")
             .resizable(false)
@@ -268,10 +288,38 @@ impl eframe::App for ZeepApp {
                 ui.add_space(22.0_f32);
                 theme::section_label(ui, &p, "Menu");
                 ui.add_space(2.0_f32);
-                nav_item(ui, &p, &mut self.tab, Tab::Printers, Icon::Printer, "Printers");
-                nav_item(ui, &p, &mut self.tab, Tab::QuickTest, Icon::Sliders, "Test & Preview");
-                nav_item(ui, &p, &mut self.tab, Tab::Remote, Icon::Cloud, "Remote Pairing");
-                nav_item(ui, &p, &mut self.tab, Tab::ProfileExport, Icon::Code, "Profile TOML");
+                nav_item(
+                    ui,
+                    &p,
+                    &mut self.tab,
+                    Tab::Printers,
+                    Icon::Printer,
+                    "Printers",
+                );
+                nav_item(
+                    ui,
+                    &p,
+                    &mut self.tab,
+                    Tab::QuickTest,
+                    Icon::Sliders,
+                    "Test & Preview",
+                );
+                nav_item(
+                    ui,
+                    &p,
+                    &mut self.tab,
+                    Tab::Remote,
+                    Icon::Cloud,
+                    "Remote Pairing",
+                );
+                nav_item(
+                    ui,
+                    &p,
+                    &mut self.tab,
+                    Tab::ProfileExport,
+                    Icon::Code,
+                    "Profile TOML",
+                );
 
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     // Theme toggle button
@@ -281,15 +329,22 @@ impl eframe::App for ZeepApp {
                         (Icon::Moon, "Mode Gelap")
                     };
                     let resp = ui
-                        .allocate_response(Vec2::new(ui.available_width(), 34.0_f32), Sense::click())
+                        .allocate_response(
+                            Vec2::new(ui.available_width(), 34.0_f32),
+                            Sense::click(),
+                        )
                         .on_hover_cursor(egui::CursorIcon::PointingHand);
                     let bg = if resp.hovered() {
                         p.surface_hover
                     } else {
                         p.surface_subtle
                     };
-                    ui.painter()
-                        .rect(resp.rect, Rounding::same(8.0_f32), bg, Stroke::new(1.0_f32, p.border));
+                    ui.painter().rect(
+                        resp.rect,
+                        Rounding::same(8.0_f32),
+                        bg,
+                        Stroke::new(1.0_f32, p.border),
+                    );
                     let icon_rect = Rect::from_center_size(
                         Pos2::new(resp.rect.min.x + 18.0_f32, resp.rect.center().y),
                         Vec2::splat(16.0_f32),
@@ -299,7 +354,10 @@ impl eframe::App for ZeepApp {
                         Pos2::new(resp.rect.min.x + 34.0_f32, resp.rect.center().y),
                         egui::Align2::LEFT_CENTER,
                         label,
-                        egui::FontId::new(12.5_f32, egui::FontFamily::Name(theme::FONT_SEMIBOLD.into())),
+                        egui::FontId::new(
+                            12.5_f32,
+                            egui::FontFamily::Name(theme::FONT_SEMIBOLD.into()),
+                        ),
                         p.text_secondary,
                     );
                     if resp.clicked() {
@@ -317,16 +375,24 @@ impl eframe::App for ZeepApp {
                             ui.horizontal(|ui| {
                                 theme::status_dot(
                                     ui,
-                                    if self.printers.is_empty() { p.text_muted } else { p.ok },
+                                    if self.selected_target.is_empty() {
+                                        p.text_muted
+                                    } else {
+                                        p.ok
+                                    },
                                     8.0_f32,
                                 );
                                 ui.label(theme::semibold("Target Aktif", 11.0_f32, p.text_muted));
                             });
                             ui.label(
-                                RichText::new(&self.selected_target)
-                                    .monospace()
-                                    .size(11.5_f32)
-                                    .color(p.text),
+                                RichText::new(if self.selected_target.is_empty() {
+                                    "Tidak tersedia"
+                                } else {
+                                    &self.selected_target
+                                })
+                                .monospace()
+                                .size(11.5_f32)
+                                .color(p.text),
                             );
                             ui.label(
                                 RichText::new(format!(
@@ -361,16 +427,23 @@ impl eframe::App for ZeepApp {
                         };
                         icons::paint(ui, icon, 14.0_f32, color);
                         ui.label(theme::semibold(&latest.title, 12.0_f32, color));
-                        ui.label(RichText::new(&latest.detail).size(12.0_f32).color(p.text_secondary));
+                        ui.label(
+                            RichText::new(&latest.detail)
+                                .size(12.0_f32)
+                                .color(p.text_secondary),
+                        );
                         if !latest.hex.is_empty() {
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                ui.label(
-                                    RichText::new(&latest.hex)
-                                        .monospace()
-                                        .size(10.5_f32)
-                                        .color(p.text_muted),
-                                );
-                            });
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.label(
+                                        RichText::new(&latest.hex)
+                                            .monospace()
+                                            .size(10.5_f32)
+                                            .color(p.text_muted),
+                                    );
+                                },
+                            );
                         }
                     }
                 });
@@ -402,7 +475,7 @@ impl ZeepApp {
                 ui.spacing_mut().item_spacing.y = 3.0_f32;
                 ui.label(theme::semibold("Printers", 24.0_f32, p.text));
                 ui.label(
-                    RichText::new("Deteksi otomatis printer thermal USB, Serial, Windows Spooler, dan LAN.")
+                    RichText::new("USB, serial dan spooler dipindai tiap 3 detik. Tambahkan LAN secara manual.")
                         .size(13.0_f32)
                         .color(p.text_muted),
                 );
@@ -418,7 +491,13 @@ impl ZeepApp {
 
         // 3 compact summary stat cards
         ui.columns(3, |cols| {
-            stat_card(&mut cols[0], p, "Printer Terdeteksi", &self.printers.len().to_string(), "USB / Serial / Spooler");
+            stat_card(
+                &mut cols[0],
+                p,
+                "Printer terdaftar",
+                &self.printers.len().to_string(),
+                "USB / Serial / Spooler / LAN",
+            );
             stat_card(
                 &mut cols[1],
                 p,
@@ -436,7 +515,7 @@ impl ZeepApp {
         });
 
         ui.add_space(18.0_f32);
-        theme::section_label(ui, p, "Perangkat Lokal");
+        theme::section_label(ui, p, "Daftar printer");
         ui.add_space(4.0_f32);
 
         if self.printers.is_empty() {
@@ -446,7 +525,11 @@ impl ZeepApp {
                     ui.add_space(12.0_f32);
                     icons::paint(ui, Icon::Printer, 32.0_f32, p.text_muted);
                     ui.add_space(8.0_f32);
-                    ui.label(theme::semibold("Belum ada printer lokal terdeteksi", 14.5_f32, p.text));
+                    ui.label(theme::semibold(
+                        "Belum ada printer lokal terdeteksi",
+                        14.5_f32,
+                        p.text,
+                    ));
                     ui.label(
                         RichText::new("Colokkan kabel USB printer atau tambahkan IP LAN di bawah.")
                             .size(12.5_f32)
@@ -456,9 +539,13 @@ impl ZeepApp {
                 });
             });
         } else {
+            self.filter_group(ui);
             let printers = self.printers.clone();
             for pr in printers {
-                let selected = self.selected_target == pr.target;
+                if !self.group_visible(&pr.id) {
+                    continue;
+                }
+                let selected = self.manager.selected == pr.id && self.selected_target == pr.target;
                 let frame = if selected {
                     p.card_selected_frame()
                 } else {
@@ -467,11 +554,16 @@ impl ZeepApp {
                 frame.show(ui, |ui| {
                     ui.horizontal(|ui| {
                         // Icon tile
-                        let (tile_rect, _) = ui.allocate_exact_size(Vec2::splat(44.0_f32), Sense::hover());
+                        let (tile_rect, _) =
+                            ui.allocate_exact_size(Vec2::splat(44.0_f32), Sense::hover());
                         ui.painter().rect(
                             tile_rect,
                             Rounding::same(10.0_f32),
-                            if selected { p.accent_soft } else { p.surface_subtle },
+                            if selected {
+                                p.accent_soft
+                            } else {
+                                p.surface_subtle
+                            },
                             Stroke::new(1.0_f32, if selected { p.accent_border } else { p.border }),
                         );
                         icons::paint_in_rect(
@@ -501,6 +593,25 @@ impl ZeepApp {
                                     p.ok_text,
                                 );
                             });
+                            let group = self
+                                .manager
+                                .config
+                                .settings
+                                .get(&pr.id)
+                                .map(|s| s.group.trim())
+                                .unwrap_or("");
+                            let main = self.manager.config.default.as_ref() == Some(&pr.id);
+                            if main || !group.is_empty() {
+                                ui.label(
+                                    RichText::new(format!(
+                                        "{}{}",
+                                        if main { "Utama  " } else { "" },
+                                        group
+                                    ))
+                                    .size(12.)
+                                    .color(p.accent_text),
+                                );
+                            }
                             ui.label(
                                 RichText::new(format!(
                                     "{}   ·   profile: {}",
@@ -525,6 +636,7 @@ impl ZeepApp {
                                     self.send_bytes("Test Struk", &bytes);
                                 }
                             } else if theme::secondary_button(ui, p, "Pilih").clicked() {
+                                self.manager.selected = pr.id.clone();
                                 self.selected_target = pr.target.clone();
                                 self.paper_width = if pr.paper_width_mm >= 72 {
                                     PaperWidth::Mm80
@@ -558,17 +670,10 @@ impl ZeepApp {
                         .margin(Margin::symmetric(10.0_f32, 8.0_f32))
                         .hint_text("tcp://192.168.1.50:9100"),
                 );
-                if theme::secondary_button(ui, p, "Gunakan Target Ini").clicked() {
-                    self.selected_target = self.manual_tcp.trim().to_string();
-                    self.push_log(
-                        true,
-                        "Target",
-                        format!("Target aktif diubah ke {}", self.selected_target),
-                        String::new(),
-                    );
-                }
+                if theme::secondary_button(ui,p,"Simpan & pilih").clicked(){self.add_lan();}
             });
         });
+        self.management(ui, p);
     }
 
     fn view_quick_test(&mut self, ui: &mut egui::Ui, p: &Palette) {
